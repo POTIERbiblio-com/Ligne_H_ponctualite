@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>À propos et méthode — Ponctu'H</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>À propos de Ponctu'H</h1>
+  <p class="chapo">Un outil d'aide à la décision pour les voyageurs de la Ligne H, construit à partir des données ouvertes et des méthodes de la qualité industrielle.</p>
+
+  <section class="carte">
+    <h2 style="margin-top:0">Le projet</h2>
+    <p>Ponctu'H est un projet personnel et indépendant de Julie Potier, étudiante en BUT Qualité, Logistique Industrielle et Organisation (QLIO). L'idée : mesurer en continu la ponctualité réelle de chaque train de la Ligne H, et aider chacun à choisir le train qui lui donne les meilleures chances d'arriver à l'heure.</p>
+    <p>Ce site n'est ni affilié, ni validé, ni financé par SNCF ou par Île-de-France Mobilités. Il n'utilise que des données publiques.</p>
+  </section>
+
+  <section class="carte">
+    <h2 style="margin-top:0">Comment les données sont collectées</h2>
+    <ul>
+      <li>Toutes les 2 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (plateforme PRIM, service « estimated-timetable », format SIRI Lite) pour la Ligne H.</li>
+      <li>Pour chaque train et chaque gare, il enregistre l'heure prévue, puis l'heure réelle de passage dès qu'elle est connue, ainsi que les arrêts supprimés.</li>
+      <li>Chaque heure, la météo (pluie, neige, vent, température) est récupérée auprès d'Open-Meteo pour Ermont - Eaubonne.</li>
+      <li>Les indicateurs sont recalculés toutes les 10 minutes. La collecte a démarré le 6 décembre 2026.</li>
+    </ul>
+  </section>
+
+  <section class="carte">
+    <h2 style="margin-top:0">Définitions</h2>
+    <ul>
+      <li><strong>Retard</strong> : écart entre l'heure de départ réelle et l'heure prévue dans chaque gare (heure d'arrivée au terminus). Une avance compte pour zéro.</li>
+      <li><strong>À l'heure</strong> : retard inférieur à 5 minutes. Un arrêt supprimé compte comme « pas à l'heure ».</li>
+      <li><strong>Note de fiabilité</strong> : A si au moins 95 % des passages sont à l'heure, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous.</li>
+      <li><strong>Quel train prendre ?</strong> : pour chaque train possible, part des jours où il est réellement arrivé avant l'heure demandée. Le conseil est le dernier train qui atteint l'exigence choisie (9 fois sur 10 par défaut).</li>
+      <li><strong>Cartes de contrôle</strong> : carte p (proportion de passages non ponctuels, limites à ± 3 σ ajustées à l'effectif du jour) et carte X-mR (retard moyen journalier, limites à ± 2,66 fois l'étendue mobile moyenne).</li>
+    </ul>
+  </section>
+
+  <section class="carte">
+    <h2 style="margin-top:0">Limites</h2>
+    <ul>
+      <li>Les chiffres dépendent de la qualité du flux temps réel publié. Une donnée manquante peut sous-estimer ou surestimer un retard.</li>
+      <li>Ce sont des retards mesurés en gare, pas les retards ressentis par chaque voyageur. Ils ne remplacent pas l'indicateur officiel de régularité.</li>
+      <li>Avec peu de jours de collecte, les statistiques d'un train sont fragiles. Le nombre de jours observés est toujours affiché.</li>
+    </ul>
+  </section>
+
+  <section class="carte">
+    <h2 style="margin-top:0">Sources et licences</h2>
+    <ul>
+      <li>Données temps réel et référentiel des lignes : <a href="https://prim.iledefrance-mobilites.fr" rel="noopener">Île-de-France Mobilités – PRIM</a>, selon ses conditions de réutilisation.</li>
+      <li>Météo : <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CC BY 4.0).</li>
+      <li>Graphiques : Chart.js. Hébergement : GitHub Pages et Supabase.</li>
+    </ul>
+    <p class="petit">Mesure d'audience : un compteur anonyme enregistre la page visitée, sans cookie ni donnée personnelle.</p>
+  </section>
+</main>
+</body>
+</html>

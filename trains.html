@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiches train — Ponctu'H</title>
+  <meta name="description" content="Retard moyen, ponctualité, suppressions et note de fiabilité de chaque train de la Ligne H.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Fiches train</h1>
+  <p class="chapo">Chaque train de la Ligne H, avec son retard moyen, sa ponctualité, ses suppressions et une note de fiabilité de A à E.</p>
+
+  <section class="carte">
+    <form class="ligne" onsubmit="return false">
+      <label>Numéro de train <input id="q" placeholder="ex. 124669" inputmode="numeric"></label>
+      <label>Jour
+        <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select>
+      </label>
+      <label>Trier par
+        <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Les moins fiables</option><option value="retard">Retard moyen</option></select>
+      </label>
+    </form>
+  </section>
+
+  <section class="carte">
+    <div class="table-defile"><table>
+      <thead><tr><th>Note</th><th>Train</th><th>Départ</th><th>Trajet</th><th>Ponctualité</th><th>Retard moyen</th><th>Suppressions</th><th>Jours</th></tr></thead>
+      <tbody id="corps"><tr><td colspan="8" class="vide">Chargement…</td></tr></tbody>
+    </table></div>
+    <p class="petit">Note : A ≥ 95 % de passages à moins de 5 min · B ≥ 90 % · C ≥ 85 % · D ≥ 75 % · E en dessous. Une suppression compte comme un retard.</p>
+  </section>
+</main>
+<script>
+let donnees = [];
+function rendre() {
+  const filtre = q.value.trim();
+  let l = donnees.filter((d) => d.type_jour === tj.value && (!filtre || d.numero.includes(filtre)));
+  if (tri.value === "heure") l.sort((a, b) => (a.heure_depart ?? "").localeCompare(b.heure_depart ?? ""));
+  if (tri.value === "pire") l.sort((a, b) => a.ponctualite - b.ponctualite);
+  if (tri.value === "retard") l.sort((a, b) => (b.retard_moyen_s ?? 0) - (a.retard_moyen_s ?? 0));
+  corps.innerHTML = l.map((d) => `<tr>
+    <td>${noteHtml(d.note)}</td>
+    <td><a class="num" href="train.html?n=${encodeURIComponent(d.numero)}">${echapper(d.numero)}</a><div class="mission">${echapper(d.mission ?? "")}</div></td>
+    <td>${d.heure_depart ?? "–"}</td>
+    <td>${echapper(d.origine ?? "?")} → ${echapper(d.destination ?? "?")}</td>
+    <td>${pct(d.ponctualite)}</td><td>${minSec(d.retard_moyen_s)}</td><td>${pct(d.suppression)}</td><td>${d.nb_jours}</td>
+  </tr>`).join("") || `<tr><td colspan="8" class="vide">Aucun train trouvé pour ce filtre.</td></tr>`;
+}
+document.addEventListener("DOMContentLoaded", async () => {
+  tj.value = typeJourDe();
+  donnees = await api("stats_trains?select=*&limit=5000");
+  [q, tj, tri].forEach((el) => el.addEventListener("input", rendre));
+  rendre();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analyse qualité — Ponctu'H</title>
+  <meta name="description" content="Maîtrise statistique de la ponctualité de la Ligne H : cartes de contrôle, Pareto des gares et des créneaux, effet de la météo.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Analyse qualité</h1>
+  <p class="chapo">La ponctualité de la Ligne H vue comme un procédé industriel. Est-elle stable ou dérive-t-elle ? Où et quand se concentrent les retards ? Les méthodes sont celles de la maîtrise statistique des procédés (MSP) et de l'amélioration continue.</p>
+
+  <div class="grille" id="kpis"></div>
+  <div id="avert"></div>
+
+  <h2>1. Carte de contrôle p : part de passages en retard ou supprimés</h2>
+  <section class="carte">
+    <div class="graphe"><canvas id="gp"></canvas></div>
+    <p class="petit">Chaque point est une journée complète. La ligne centrale est la moyenne de la période. Les limites de contrôle (± 3 écarts-types, ajustées au nombre de passages du jour) délimitent la variation « normale ». Un point au-dessus de la limite haute signale une <strong>cause spéciale</strong> : incident, grève, intempérie… à rechercher.</p>
+    <div id="lecture-p"></div>
+  </section>
+
+  <h2>2. Carte de contrôle X-mR : retard moyen journalier</h2>
+  <section class="carte">
+    <div class="graphe"><canvas id="gx"></canvas></div>
+    <p class="petit">Carte des valeurs individuelles et des étendues mobiles : limites = moyenne ± 2,66 × étendue mobile moyenne. Une série de 8 jours consécutifs du même côté de la moyenne indique un <strong>changement durable</strong> (nouvelle grille horaire, travaux…).</p>
+    <div id="lecture-x"></div>
+  </section>
+
+  <h2>3. Pareto des gares</h2>
+  <section class="carte">
+    <div class="graphe"><canvas id="gpar"></canvas></div>
+    <p class="petit">Nombre de passages en retard de 5 min ou plus ou supprimés, par gare, avec le cumul en %. La règle des 80/20 permet de repérer les quelques gares qui concentrent l'essentiel des problèmes.</p>
+  </section>
+
+  <h2>4. Ponctualité selon l'heure de la journée</h2>
+  <section class="carte"><div class="graphe"><canvas id="gh"></canvas></div>
+    <p class="petit">Part des passages à moins de 5 min selon l'heure prévue du passage. Les heures de pointe sont-elles plus fragiles ?</p></section>
+
+  <h2>5. Effet de la météo</h2>
+  <section class="carte">
+    <div class="table-defile"><table><thead><tr><th>Pluie dans l'heure</th><th>Passages</th><th>Ponctualité</th><th>Retard moyen</th></tr></thead><tbody id="meteo"></tbody></table></div>
+    <p class="petit">Météo horaire à Ermont - Eaubonne (Open-Meteo), croisée avec chaque passage. L'écart ne devient significatif qu'après plusieurs épisodes de pluie.</p>
+  </section>
+</main>
+
+<script>
+const C = { bleu: "#1f4e79", rouge: "#b83232", gris: "#8a8f99", vert: "#2e7d4f", orange: "#b7791f" };
+const fmtJour = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const [jours, garesS, tranches, meteo] = await Promise.all([
+    api("stats_jours?order=jour"), api("stats_gares"), api("stats_tranches?order=heure"), api("stats_meteo"),
+  ]);
+
+  // Indicateurs globaux
+  const tot = jours.reduce((a, j) => ({ nb: a.nb + j.nb, r: a.r + j.nb_retard, s: a.s + j.nb_supprime,
+    rs: a.rs + (j.retard_moyen_s ?? 0) * (j.nb - j.nb_supprime) }), { nb: 0, r: 0, s: 0, rs: 0 });
+  kpis.innerHTML = `
+    <div class="kpi"><div class="val">${pct(100 * (tot.nb - tot.r - tot.s) / (tot.nb || 1))}</div><div class="lib">ponctualité globale (moins de 5 min)</div></div>
+    <div class="kpi"><div class="val">${minSec(tot.rs / ((tot.nb - tot.s) || 1))}</div><div class="lib">retard moyen par passage</div></div>
+    <div class="kpi"><div class="val">${pct(100 * tot.s / (tot.nb || 1))}</div><div class="lib">arrêts supprimés</div></div>
+    <div class="kpi"><div class="val">${tot.nb.toLocaleString("fr-FR")}</div><div class="lib">passages analysés sur ${jours.length} jour(s)</div></div>`;
+
+  // Seules les journées terminées entrent dans les cartes de contrôle
+  const complets = jours.filter((j) => j.jour < auj);
+  if (complets.length < 20) {
+    avert.innerHTML = `<div class="carte alerte" style="margin-top:18px">Collecte démarrée le 6 décembre 2026 : ${complets.length} journée(s) complète(s) pour l'instant.
+      Les limites de contrôle se stabilisent après une vingtaine de journées ; avant cela, elles sont indicatives.</div>`;
+  }
+
+  // 1. Carte p
+  const p = complets.map((j) => (j.nb_retard + j.nb_supprime) / j.nb);
+  const pbar = complets.reduce((a, j) => a + j.nb_retard + j.nb_supprime, 0) / (complets.reduce((a, j) => a + j.nb, 0) || 1);
+  const lsc = complets.map((j) => 100 * (pbar + 3 * Math.sqrt(pbar * (1 - pbar) / j.nb)));
+  const lic = complets.map((j) => 100 * Math.max(0, pbar - 3 * Math.sqrt(pbar * (1 - pbar) / j.nb)));
+  const horsP = complets.filter((_, i) => 100 * p[i] > lsc[i]);
+  carte(gp, complets.map((j) => fmtJour(j.jour)), p.map((x) => 100 * x), 100 * pbar, lsc, lic, "% en retard ou supprimés");
+  if (complets.length) lecture(document.getElementById("lecture-p"), horsP.length
+    ? `${horsP.length} journée(s) hors contrôle : ${horsP.map((j) => fmtJour(j.jour)).join(", ")}. À rapprocher des incidents et de la météo de ces jours-là.`
+    : "Aucune journée hors contrôle : la ponctualité varie dans ses limites habituelles.");
+
+  // 2. Carte X-mR
+  const x = complets.map((j) => Number(j.retard_moyen_s ?? 0));
+  const xbar = x.reduce((a, b) => a + b, 0) / (x.length || 1);
+  const mr = x.slice(1).map((v, i) => Math.abs(v - x[i]));
+  const mrbar = mr.reduce((a, b) => a + b, 0) / (mr.length || 1);
+  const lscX = xbar + 2.66 * mrbar, licX = Math.max(0, xbar - 2.66 * mrbar);
+  carte(gx, complets.map((j) => fmtJour(j.jour)), x, xbar, x.map(() => lscX), x.map(() => licX), "retard moyen (s)");
+  let serie = 0, maxSerie = 0, cote = 0;
+  x.forEach((v) => { const c = Math.sign(v - xbar); serie = c && c === cote ? serie + 1 : 1; cote = c; maxSerie = Math.max(maxSerie, serie); });
+  if (complets.length > 1) lecture(document.getElementById("lecture-x"),
+    `Moyenne ${minSec(xbar)}, limites ${minSec(licX)} – ${minSec(lscX)}. ` +
+    (x.some((v) => v > lscX) ? "Au moins une journée dépasse la limite haute. " : "") +
+    (maxSerie >= 8 ? "Série de 8 jours ou plus du même côté de la moyenne : le niveau de retard a changé durablement." : "Pas de dérive durable détectée."));
+
+  // 3. Pareto des gares
+  const par = garesS.map((g) => ({ nom: g.gare, v: g.nb_retard + g.nb_supprime })).filter((g) => g.v > 0).sort((a, b) => b.v - a.v).slice(0, 15);
+  const total = par.reduce((a, g) => a + g.v, 0);
+  let cumul = 0;
+  new Chart(gpar, {
+    data: { labels: par.map((g) => g.nom), datasets: [
+      { type: "bar", label: "Passages en retard ou supprimés", data: par.map((g) => g.v), backgroundColor: C.bleu, yAxisID: "y" },
+      { type: "line", label: "Cumul %", data: par.map((g) => (cumul += g.v, 100 * cumul / total)), borderColor: C.orange, backgroundColor: C.orange, yAxisID: "y2", tension: 0.2 },
+    ] },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true }, y2: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + " %" } } } },
+  });
+
+  // 4. Par heure
+  const heures = [...Array(24).keys()].filter((h) => tranches.some((t) => t.heure === h));
+  const serieH = (tj) => heures.map((h) => { const t = tranches.filter((x) => x.heure === h && (tj === "semaine" ? x.type_jour === "semaine" : x.type_jour !== "semaine"));
+    const n = t.reduce((a, x) => a + x.nb, 0); return n ? t.reduce((a, x) => a + x.ponctualite * x.nb, 0) / n : null; });
+  new Chart(gh, { type: "bar",
+    data: { labels: heures.map((h) => h + " h"), datasets: [
+      { label: "Lundi – vendredi", data: serieH("semaine"), backgroundColor: C.bleu },
+      { label: "Week-end", data: serieH("we"), backgroundColor: C.gris } ] },
+    options: { maintainAspectRatio: false, scales: { y: { min: 50, max: 100, ticks: { callback: (v) => v + " %" } } } } });
+
+  // 5. Météo
+  const ordre = ["sec", "pluie faible", "pluie forte", "inconnu"];
+  meteo.sort((a, b) => ordre.indexOf(a.pluie) - ordre.indexOf(b.pluie));
+  document.getElementById("meteo").innerHTML = meteo.map((m) => `<tr><td>${echapper(m.pluie)}</td><td>${m.nb.toLocaleString("fr-FR")}</td><td>${pct(m.ponctualite)}</td><td>${minSec(m.retard_moyen_s)}</td></tr>`).join("");
+});
+
+function carte(canvas, labels, valeurs, centre, lsc, lic, titre) {
+  new Chart(canvas, { type: "line",
+    data: { labels, datasets: [
+      { label: titre, data: valeurs, borderColor: C.bleu, backgroundColor: valeurs.map((v, i) => v > lsc[i] || v < lic[i] ? C.rouge : C.bleu), pointRadius: 4, tension: 0 },
+      { label: "Moyenne", data: labels.map(() => centre), borderColor: C.vert, borderDash: [6, 4], pointRadius: 0 },
+      { label: "Limite haute", data: lsc, borderColor: C.rouge, borderDash: [3, 3], pointRadius: 0, stepped: true },
+      { label: "Limite basse", data: lic, borderColor: C.rouge, borderDash: [3, 3], pointRadius: 0, stepped: true } ] },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+}
+function lecture(el, texte) { el.innerHTML = `<p><strong>Lecture :</strong> ${texte}</p>`; }
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Ponctu'H — Ligne H en direct",
+  "short_name": "Ponctu'H",
+  "description": "Retards et fiabilité des trains de la Ligne H",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#1d2330",
+  "icons": [
+    { "src": "assets/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

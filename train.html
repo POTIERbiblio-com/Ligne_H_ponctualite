@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche train — Ponctu'H</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <p class="petit"><a href="trains.html">← Toutes les fiches train</a></p>
+  <h1 id="titre">Train …</h1>
+  <p class="chapo" id="sous"></p>
+  <div class="grille" id="kpis"></div>
+
+  <h2>Retard à l'arrivée au terminus, jour par jour</h2>
+  <section class="carte"><div class="graphe"><canvas id="g"></canvas></div>
+    <p class="petit">Barre rouge : train supprimé ou en partie supprimé ce jour-là.</p></section>
+
+  <h2>Gare par gare</h2>
+  <section class="carte"><div class="table-defile"><table>
+    <thead><tr><th>Heure prévue</th><th>Gare</th><th>Ponctualité</th><th>Retard moyen</th><th>Suppressions</th><th>Passages</th></tr></thead>
+    <tbody id="gares"></tbody></table></div></section>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const n = new URLSearchParams(location.search).get("n");
+  if (!n) { titre.textContent = "Train introuvable"; return; }
+  document.title = `Train ${n} — Ponctu'H`;
+  titre.textContent = `Train ${n}`;
+  const nq = encodeURIComponent(n);
+  const [stats, parGare, passages] = await Promise.all([
+    api(`stats_trains?numero=eq.${nq}`),
+    api(`stats_trains_gares?numero=eq.${nq}&order=heure`),
+    api(`passages?numero=eq.${nq}&select=jour,course,gare_id,heure_prevue,retard_s,statut&order=heure_prevue&limit=20000`),
+  ]);
+  if (!stats.length) { sous.textContent = "Pas encore assez de passages observés pour ce train."; return; }
+  const s = stats.sort((a, b) => b.nb_passages - a.nb_passages)[0];
+  sous.innerHTML = `${echapper(s.origine ?? "?")} → ${echapper(s.destination ?? "?")} · départ habituel ${s.heure_depart ?? "–"} · mission ${echapper(s.mission ?? "–")} · circule le ${stats.map((x) => x.type_jour).join(", ")}`;
+  kpis.innerHTML = `
+    <div class="kpi"><div class="val">${noteHtml(s.note)}</div><div class="lib">note de fiabilité</div></div>
+    <div class="kpi"><div class="val">${pct(s.ponctualite)}</div><div class="lib">passages à moins de 5 min</div></div>
+    <div class="kpi"><div class="val">${minSec(s.retard_moyen_s)}</div><div class="lib">retard moyen par arrêt</div></div>
+    <div class="kpi"><div class="val">${minSec(s.retard_p90_s)}</div><div class="lib">9 fois sur 10, retard inférieur à</div></div>
+    <div class="kpi"><div class="val">${pct(s.suppression)}</div><div class="lib">arrêts supprimés</div></div>
+    <div class="kpi"><div class="val">${s.nb_jours}</div><div class="lib">jours observés</div></div>`;
+
+  gares.innerHTML = parGare.map((g) => `<tr><td>${g.heure}</td><td>${echapper(g.gare)}</td><td>${pct(g.ponctualite)}</td>
+    <td>${minSec(g.retard_moyen_s)}</td><td>${pct(g.suppression)}</td><td>${g.nb}</td></tr>`).join("");
+
+  // Retard au terminus : dernier arrêt de chaque course
+  const parJour = {};
+  for (const p of passages) {
+    const k = p.jour;
+    parJour[k] ??= { dernier: null, supprime: false };
+    if (p.statut === "SUPPRIME") parJour[k].supprime = true;
+    else parJour[k].dernier = p;
+  }
+  const jours = Object.keys(parJour).sort();
+  new Chart(g, {
+    type: "bar",
+    data: {
+      labels: jours.map((j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })),
+      datasets: [{
+        label: "Retard au terminus (min)",
+        data: jours.map((j) => parJour[j].dernier ? Math.max(0, (parJour[j].dernier.retard_s ?? 0) / 60) : 0),
+        backgroundColor: jours.map((j) => parJour[j].supprime ? "#b83232" : "#1f4e79"),
+      }],
+    },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, title: { display: true, text: "minutes" } } } },
+  });
+});
+</script>
+</body>
+</html>
