@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="assets/style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/photos.js" defer></script>
 </head>
 <body>
 <main>
@@ -25,12 +26,13 @@
     </form>
   </section>
 
+  <div id="gare-visuel"></div>
   <div class="grille" id="kpis"></div>
 
   <div class="deux-col" style="margin-top:18px">
     <section class="carte">
       <h2 style="margin-top:0">Affluence selon l'heure</h2>
-      <div class="graphe"><canvas id="gaff"></canvas></div>
+      <div class="graphe"><canvas id="gaff" role="img" aria-label="Répartition horaire des validations en gare"></canvas></div>
       <p class="petit" id="src-aff">Part des validations de la journée dans chaque tranche horaire (données IDFM). Plus la barre est haute, plus la gare est fréquentée à cette heure-là.</p>
     </section>
     <section class="carte">
@@ -48,14 +50,21 @@
 </main>
 
 <script>
-let G = {}, graphe = null;
+let G = {}, graphe = null, photosGares = [];
 document.addEventListener("DOMContentLoaded", async () => {
-  const [gares, stats, vals, aff, pert] = await Promise.all([
-    listeGares(), api("stats_gares"), api("validations_annuelles"), api("affluence?limit=10000"),
-    api(`perturbations?active=eq.true&limit=500`),
+  const [stationData, stats, vals, pert, photos] = await Promise.allSettled([
+    api("gares?select=id,nom,accessible&order=nom"), api("stats_gares"), api("validations_annuelles"),
+    lignesPaginees("perturbations?active=eq.true&order=id"), photoData(),
   ]);
-  G = { gares, stats, vals, aff, pert: pert.filter((p) => etatPerturbation(p) === "en cours") };
-  const full = await api("gares?select=nom,accessible");
+  if (stationData.status !== "fulfilled") {
+    document.getElementById("gare-visuel").textContent = "Le référentiel des gares est momentanément indisponible.";
+    return;
+  }
+  const full = stationData.value;
+  const gares = full;
+  G = { gares, stats: stats.value ?? [], vals: vals.value ?? [], traficDisponible: pert.status === "fulfilled",
+    pert: (pert.value ?? []).filter((p) => etatPerturbation(p) === "en cours") };
+  photosGares = photos.value ?? [];
   G.acc = Object.fromEntries(full.map((g) => [g.nom, g.accessible]));
   gare.innerHTML = gares.map((g) => `<option>${echapper(g.nom)}</option>`).join("");
   const p = new URLSearchParams(location.search).get("g");
@@ -66,11 +75,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   tableau();
 });
 
-const touche = (p, nom) => (p.gares ?? []).some((g) => g === nom || g.startsWith(nom + " ("));
+const touche = concerneGare;
 const fmtNb = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("fr-FR"));
 
-function afficher() {
+let demandeGare = 0;
+async function afficher() {
+  const demande = ++demandeGare;
   const nom = gare.value;
+  const aliases = { parisgaredunord:"garedunord", champdecoursesdenghien:"champdecoursesdenghien" };
+  const id = nomNormalise(nom);
+  const localFavorite = { pontoise: 188, lisleadamparmain: 145 };
+  const photo = photosGares.find((item) => item[0] === localFavorite[id]) || photosGares.find((item) =>
+    item[2] === "Gares de la ligne H" && [id, aliases[id]].includes(nomNormalise(item[3])));
+  const gareVisuel = document.getElementById("gare-visuel");
+  gareVisuel.innerHTML = (photo ? `<figure class="gare-image"><a href="galerie.html?photo=${photo[0]}"><img src="${echapper(miniature(photo, 960))}" data-original="${echapper(photo[8])}" alt="${echapper(photo[1])}"></a><a class="photo-credit" href="galerie.html?photo=${photo[0]}">Crédit photo</a></figure>` : "")
+    + `<div class="actions" style="margin-bottom:14px"><a class="bouton" href="itineraire.html?dep=${encodeURIComponent(nom)}">Préparer un départ d’ici</a><a href="galerie.html?q=${encodeURIComponent(nom)}">Photos de la gare</a></div>`;
+  gererPhotos(gareVisuel);
   history.replaceState(null, "", `?g=${encodeURIComponent(nom)}`);
   const s = G.stats.find((x) => x.gare === nom);
   const v = G.vals.find((x) => x.gare_nom === nom);
@@ -80,17 +100,30 @@ function afficher() {
     <div class="kpi"><div class="val">${s ? minSec(s.retard_moyen_s) : "–"}</div><div class="lib">retard moyen au passage</div></div>
     <div class="kpi"><div class="val">${v ? fmtNb(v.validations) : "–"}</div><div class="lib">validations par jour en moyenne</div></div>
     <div class="kpi"><div class="val" style="font-size:1.2rem">${echapper(G.acc[nom] ?? "Non renseignée")}</div><div class="lib">accessibilité (IDFM)</div></div>
-    <div class="kpi"><div class="val" style="color:${pannes.length ? "var(--ko)" : "var(--ok)"}">${pannes.length}</div><div class="lib">ascenseur(s) en panne en ce moment</div></div>`;
+    <div class="kpi"><div class="val" style="color:${pannes.length ? "var(--ko)" : "var(--ok)"}">${G.traficDisponible ? pannes.length : "–"}</div><div class="lib">signalement(s) d’ascenseur en cours</div></div>`;
 
   const lignes = G.pert.filter((p) => touche(p, nom));
-  trafic.innerHTML = lignes.map(cartePerturbation).join("") || `<p class="vide">Rien à signaler dans cette gare.</p>`;
+  trafic.innerHTML = lignes.map(cartePerturbation).join("") || `<p class="vide">${G.traficDisponible ? "Aucun avis en cours dans le flux pour cette gare." : "Avis trafic indisponibles."}</p>`;
 
-  const a = G.aff.filter((x) => x.gare_nom === nom && x.type_jour === tj.value)
-    .map((x) => ({ ...x, h: parseInt(x.tranche, 10) })).filter((x) => !isNaN(x.h)).sort((x, y) => x.h - y.h);
-  if (graphe) graphe.destroy();
+  if (graphe) { graphe.destroy(); graphe = null; }
+  document.getElementById("src-aff").textContent = "Chargement de l’affluence…";
+  let a;
+  try {
+    const rows = await api(`affluence?gare_nom=eq.${encodeURIComponent(nom)}&type_jour=eq.${tj.value}`);
+    if (demande !== demandeGare) return;
+    a = rows.map((row) => ({...row, h: parseInt(row.tranche, 10)})).filter((row) => Number.isFinite(row.h)).sort((x,y) => x.h - y.h);
+  } catch {
+    if (demande === demandeGare) document.getElementById("src-aff").textContent = "Données d’affluence momentanément indisponibles.";
+    return;
+  }
   if (!a.length) { src_aff_vide(true); return; }
   src_aff_vide(false);
+  if (typeof Chart === "undefined") {
+    document.getElementById("src-aff").textContent = a.map((row) => `${row.h} h · ${pct(row.part)}`).join(" | ");
+    return;
+  }
   const max = Math.max(...a.map((x) => x.part));
+  gaff.setAttribute("aria-label", a.map((x) => `${x.h} h : ${pct(x.part)}`).join(", "));
   graphe = new Chart(gaff, { type: "bar",
     data: { labels: a.map((x) => `${x.h} h`), datasets: [{ label: "% des validations", data: a.map((x) => x.part),
       backgroundColor: a.map((x) => x.part >= 0.8 * max ? "#b83232" : x.part >= 0.5 * max ? "#b7791f" : "#1f4e79") }] },
@@ -108,7 +141,7 @@ function tableau() {
     const pannes = G.pert.filter((p) => estAscenseur(p) && touche(p, g.nom)).length;
     return `<tr><td><a href="?g=${encodeURIComponent(g.nom)}" onclick="gare.value=this.textContent;afficher();scrollTo(0,0);return false">${echapper(g.nom)}</a></td>
       <td>${s ? pct(s.ponctualite) : "–"}</td><td>${s ? minSec(s.retard_moyen_s) : "–"}</td><td>${v ? fmtNb(v.validations) : "–"}</td>
-      <td>${echapper(G.acc[g.nom] ?? "–")}</td><td>${pannes ? `<span class="badge b-ko">${pannes}</span>` : `<span class="badge b-ok">0</span>`}</td></tr>`;
+      <td>${echapper(G.acc[g.nom] ?? "–")}</td><td>${!G.traficDisponible ? "–" : pannes ? `<span class="badge b-ko">${pannes}</span>` : "0 avis"}</td></tr>`;
   }).join("");
 }
 </script>

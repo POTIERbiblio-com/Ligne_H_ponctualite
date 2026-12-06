@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photothèque de la ligne H — Ponctu’H</title>
+  <meta name="description" content="Photographies des gares, des trains, des équipements et des métiers de la ligne H et de son environnement ferroviaire.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#183c32">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+  <script src="assets/photos.js" defer></script>
+  <script src="assets/galerie.js" defer></script>
+</head>
+<body>
+<main>
+  <section class="guide-intro">
+    <div><h1>Photothèque</h1><p>Les gares, les trains et les métiers de la ligne H, avec des images de son environnement ferroviaire.</p></div>
+    <figure class="hero-media"><img src="assets/media/interieur.webp" alt="Intérieur d’une rame Francilien"><a class="photo-credit" href="?photo=289">Crédit photo</a></figure>
+  </section>
+  <section class="carte galerie-filtres" aria-label="Filtrer les photos">
+    <label>Rechercher une gare, un train ou un auteur <input id="photo-recherche" type="search" placeholder="Par exemple Cernay"></label>
+    <label>Collection <select id="photo-rubrique"><option value="">Toutes les collections</option></select></label>
+  </section>
+  <p id="photo-nb" aria-live="polite">Chargement du catalogue…</p>
+  <div class="galerie-grille" id="photo-grille"></div>
+  <p><button id="photo-suite" type="button" hidden>Afficher plus de photos</button></p>
+  <p class="petit">Les images sont documentées sur Wikimedia Commons. Les aperçus peuvent être recadrés ou redimensionnés. Les fiches donnent la licence et le crédit de chaque original.</p>
+</main>
+</body>
+</html>

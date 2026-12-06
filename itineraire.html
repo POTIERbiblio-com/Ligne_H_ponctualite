@@ -3,92 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quel train prendre ? — Ponctu'H</title>
-  <meta name="description" content="Comparez les trains directs de la Ligne H à partir des arrivées et suppressions documentées.">
+  <title>Préparer mon trajet — Ponctu’H</title>
+  <meta name="description" content="Comparez les trains directs de la ligne H par horaire, durée, ponctualité et fréquentation des gares.">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1d2330">
+  <meta name="theme-color" content="#183c32">
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/itineraire.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>Quel train prendre ?</h1>
-  <p class="chapo">Indiquez votre trajet et votre heure limite pour comparer les trains directs sur les jours couverts par la collecte.</p>
-
-  <section class="carte">
-    <form class="ligne" id="f">
-      <label>Gare de départ <select id="dep" required></select></label>
-      <label>Gare d'arrivée <select id="arr" required></select></label>
-      <label>Je dois arriver avant <input type="time" id="h" value="09:00" required></label>
-      <label>Jour
-        <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select>
-      </label>
-      <label>Exigence
-        <select id="seuil"><option value="80">8 fois sur 10</option><option value="90" selected>9 fois sur 10</option><option value="95">19 fois sur 20</option></select>
-      </label>
-      <button type="submit">Trouver mon train</button>
-    </form>
+  <section class="guide-intro">
+    <div><h1>Préparer mon trajet</h1><p>Comparez les trains directs de la ligne H pour un trajet précis ou sur toute la journée.</p></div>
+    <figure class="hero-media"><img src="assets/media/quai.webp" alt="Quai couvert et affichage voyageurs à L’Isle-Adam–Parmain"><a class="photo-credit" href="galerie.html?photo=138">Crédit photo</a></figure>
   </section>
-
-  <div id="res"></div>
+  <form class="carte" id="trajet-form">
+    <fieldset class="guide-options"><legend>De quoi avez-vous besoin ?</legend>
+      <label><input type="radio" name="besoin" value="aucun" checked> Aucun besoin particulier</label>
+      <label><input type="radio" name="besoin" value="mobilite"> Accessibilité et mobilité réduite</label>
+      <label><input type="radio" name="besoin" value="audition"> Informations visuelles et aide auditive</label>
+    </fieldset>
+    <div class="guide-etape">
+      <label>Gare de départ <select id="dep" required><option value="">Chargement…</option></select></label>
+      <label>Gare d’arrivée <select id="arr" required><option value="">Chargement…</option></select></label>
+      <label>Date du trajet <input id="date-trajet" type="date" required></label>
+      <label>Partir à partir de (facultatif) <input id="depart-heure" type="time"></label>
+      <label>Arriver au plus tard à (facultatif) <input id="arrivee-heure" type="time"></label>
+      <label>Ma priorité <select id="priorite"><option value="equilibre">Équilibrer les critères</option><option value="risque">Réduire le risque de retard</option><option value="affluence">Partir quand la gare est plus calme</option><option value="duree">Voyager le moins longtemps</option></select></label>
+    </div>
+    <div class="actions"><button type="submit" id="chercher">Comparer les trains</button><a href="https://www.transilien.com/fr/itineraires" target="_blank" rel="noopener">Ouvrir l’itinéraire officiel Transilien ↗</a></div>
+    <p class="petit" id="guide-source" aria-live="polite">Chargement du calendrier GTFS…</p>
+  </form>
+  <section id="res" aria-live="polite" aria-label="Résultats de la recherche"></section>
+  <details class="carte">
+    <summary>Comment les résultats sont-ils calculés ?</summary>
+    <p>Les horaires planifiés viennent du GTFS d’Île-de-France Mobilités. Les estimations en direct datent du jour du voyage quand le flux est disponible. L’affluence indique la part des validations de la gare de départ à l’heure choisie, pour un type de jour comparable. Elle ne mesure pas combien de voyageurs sont à bord.</p>
+    <p>Le risque historique est calculé sur les arrivées confirmées et les suppressions signalées, pour des jours comparables sur les 90 derniers jours. Il est publié à partir de 10 cas documentés et uniquement si au moins 80 % des passages collectés ont une issue connue. L’échantillon ne couvre pas forcément l’ensemble des trains programmés. Projet indépendant.</p>
+  </details>
 </main>
-
-<script>
-document.addEventListener("DOMContentLoaded", async () => {
-  const g = await listeGares();
-  const opts = g.map((x) => `<option value="${echapper(x.id)}">${echapper(x.nom)}</option>`).join("");
-  dep.innerHTML = opts; arr.innerHTML = opts;
-  const pontoise = g.find((x) => x.nom === "Pontoise"), paris = g.find((x) => x.nom === "Paris Gare du Nord");
-  if (pontoise) dep.value = pontoise.id;
-  if (paris) arr.value = paris.id;
-  tj.value = typeJourDe();
-
-  f.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (dep.value === arr.value) { res.innerHTML = `<p class="carte alerte">Choisissez deux gares différentes.</p>`; return; }
-    res.innerHTML = `<p class="vide">Calcul en cours…</p>`;
-    try {
-      const lignes = await rpc("quel_train", { p_depart: dep.value, p_arrivee: arr.value, p_heure: h.value, p_type: tj.value });
-      afficher(lignes, Number(seuil.value));
-    } catch (err) {
-      res.innerHTML = `<p class="carte alerte">Le calcul n'a pas abouti. Réessayez dans un instant.</p>`;
-    }
-  });
-});
-
-function afficher(lignes, seuil) {
-  if (!lignes.length) {
-    res.innerHTML = `<div class="carte alerte">Aucune arrivée confirmée ou suppression exploitable sur ce trajet dans les 2 heures avant ${h.value}.
-      Vérifiez le sens du trajet. Ponctu'H ne connaît que les trajets sans changement, et les données s'enrichissent chaque jour.</div>`;
-    return;
-  }
-  const minimum = 10;
-  const conseil = lignes.find((l) => l.nb_jours >= minimum && l.a_temps_pct >= seuil);
-
-  let haut = "";
-  if (conseil) {
-    haut = `<div class="carte conseil">
-      <div class="petit">Notre conseil</div>
-      <div style="font-size:1.4rem;font-weight:700">Train ${echapper(conseil.numero)} : départ ${conseil.depart}, arrivée prévue ${conseil.arrivee}</div>
-      <div>Il est arrivé avant ${h.value} <strong>${conseil.a_temps_pct} % des jours</strong> observés (${conseil.nb_jours} jours).
-      </div>
-      <p class="petit">Fréquence passée sur les jours documentés.</p>
-    </div>`;
-  }
-  if (!conseil) haut = `<div class="carte alerte">Aucun conseil disponible pour ce trajet et ce seuil. Il faut au moins ${minimum} jours comparables avec une arrivée confirmée ou une suppression.</div>`;
-
-  const lignesHtml = lignes.map((l) => `<tr>
-      <td><a href="train.html?n=${encodeURIComponent(l.numero)}">${echapper(l.numero)}</a></td>
-      <td>${l.depart}</td><td>${l.arrivee}</td><td>${echapper(l.destination)}</td>
-      <td><strong>${l.a_temps_pct == null ? "–" : `${l.a_temps_pct} %`}</strong></td>
-      <td>${minSec(l.retard_moyen_s)}</td><td>${minSec(l.retard_p90_s)}</td><td>${l.nb_jours}</td>
-    </tr>`).join("");
-  res.innerHTML = haut + `<section class="carte"><h2 style="margin-top:0">Trains documentés sur ce trajet</h2>
-    <div class="table-defile"><table>
-      <thead><tr><th>Train</th><th>Départ prévu</th><th>Arrivée prévue</th><th>Terminus</th><th>Arrivé à temps</th><th>Retard moyen</th><th>Retard 9 fois sur 10 sous</th><th>Jours observés</th></tr></thead>
-      <tbody>${lignesHtml}</tbody></table></div>
-    <p class="petit">« Arrivé à temps » : part des jours où le train est réellement arrivé avant l'heure que vous avez indiquée. Une suppression compte comme un échec. Les estimations et les passages dont le résultat est inconnu sont exclus.</p></section>`;
-}
-</script>
 </body>
 </html>

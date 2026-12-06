@@ -9,6 +9,22 @@ async function api(chemin) {
   return r.json();
 }
 
+async function jsonCompresse(response) {
+  if (!response.ok) throw new Error("Fichier indisponible");
+  const buffer = new Uint8Array(await response.arrayBuffer());
+  if (buffer[0] !== 31 || buffer[1] !== 139) return JSON.parse(new TextDecoder().decode(buffer));
+  return new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+
+async function lignesPaginees(query) {
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await api(`${query}&limit=500&offset=${offset}`);
+    rows.push(...page);
+    if (page.length < 500) return rows;
+  }
+}
+
 async function rpc(fonction, params) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fonction}`, {
     method: "POST",
@@ -34,28 +50,28 @@ function compterVisite() {
 }
 
 const PAGES = [
-  ["index.html", "En direct"],
-  ["itineraire.html", "Quel train prendre ?"],
-  ["trains.html", "Fiches train"],
+  ["index.html", "Tableau de bord"],
+  ["itineraire.html", "Préparer mon trajet"],
+  ["direct.html", "En direct"],
   ["gares.html", "Gares"],
+  ["galerie.html", "Photothèque"],
   ["qualite.html", "Analyse qualité"],
-  ["apropos.html", "À propos"],
 ];
 
 function habillage() {
   const ici = location.pathname.split("/").pop() || "index.html";
-  const nav = PAGES.map(([f, t]) => `<a href="${f}" class="${f === ici ? "actif" : ""}">${t}</a>`).join("");
+  const nav = PAGES.map(([f, t]) => `<a href="${f}" ${f === ici ? 'class="actif" aria-current="page"' : ""}>${t}</a>`).join("");
   document.body.insertAdjacentHTML("afterbegin", `
     <header class="site"><div class="barre">
       <a class="logo" href="index.html"><span class="pastille">H</span> Ponctu'H</a>
-      <nav class="menu">${nav}</nav>
+      <nav class="menu" aria-label="Navigation principale">${nav}</nav>
     </div></header>`);
   document.body.insertAdjacentHTML("beforeend", `
     <footer class="site"><div>
       Ponctu'H est un projet indépendant, sans lien avec SNCF ni Île-de-France Mobilités.
       Données temps réel : Île-de-France Mobilités (plateforme PRIM) · Météo : Open-Meteo.
       Les tableaux en direct s’appuient sur les horaires et les estimations transmises par PRIM.
-      <a href="apropos.html">Méthode et sources</a>.
+      <a href="apropos.html">Méthode et sources</a> · <a href="trains.html">Fiches train</a>.
     </div></footer>`);
   compterVisite();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -90,10 +106,12 @@ async function listeGares() {
 }
 
 // Info trafic : classement et affichage
+const nomNormalise = (nom) => String(nom ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const concerneGare = (avis, nom) => (avis.gares ?? []).some((gare) => nomNormalise(gare.replace(/ \(.*\)$/, "")) === nomNormalise(nom));
 const estAscenseur = (p) => /ascenseur/i.test(`${p.type} ${p.titre}`);
 function etatPerturbation(p) {
   const maintenant = Date.now();
-  if (p.active && (!p.debut || Date.parse(p.debut) <= maintenant)) return "en cours";
+  if (p.active && (!p.debut || Date.parse(p.debut) <= maintenant) && (!p.fin || Date.parse(p.fin) > maintenant)) return "en cours";
   if (p.debut && Date.parse(p.debut) > maintenant && (!p.fin || Date.parse(p.fin) > maintenant)) return "à venir";
   return "terminé";
 }

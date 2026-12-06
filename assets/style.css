@@ -99,3 +99,104 @@ footer.site div { max-width: 1100px; margin: 0 auto; padding: 22px 20px; }
   .train-direct { grid-template-columns: 70px 1fr; }
   .train-direct .etat { grid-column: 2; }
 }
+
+/* Interface voyageurs */
+:root{--fond:#f5f4ee;--texte:#172823;--doux:#4f625b;--trait:#dce2d8;--accent:#185847;--accent-clair:#e5f1e7;--rayon:20px;--creme:#f0eadc;--corail:#f8ad95;--citron:#e7eea2}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #aa502e;outline-offset:3px}
+header.site{background:#fffcf4;color:var(--texte);border-bottom:1px solid var(--trait)}
+header.site .barre{max-width:1240px;gap:12px;padding:12px 24px}
+.logo{color:var(--texte);font-size:1.28rem;letter-spacing:-.04em}
+.pastille{background:#6e491e;color:#fff;border-radius:10px;font-weight:850}
+nav.menu a{color:var(--texte);font-weight:550}
+nav.menu a:hover,nav.menu a.actif{color:#174a3c;background:var(--accent-clair)}
+main{max-width:1240px;padding:30px 24px 64px}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.13}
+h1{font-size:clamp(2rem,4.6vw,4.3rem)}
+h2{font-size:clamp(1.45rem,2.4vw,2.1rem)}
+h3{font-size:1.16rem;margin:0 0 .45rem}
+.chapo{font-size:1.04rem}
+.hero{display:grid;grid-template-columns:1.02fr 1fr;min-height:388px;background:#183c32;color:#fff;border-radius:28px;overflow:hidden}
+.hero-copy{padding:clamp(28px,5vw,63px);align-self:center}
+.hero h1{max-width:10ch;margin:.2rem 0 1rem}
+.hero p{color:#e1eadc;max-width:39ch;margin:0 0 1.7rem}
+.hero-kicker{display:inline-flex;align-items:center;gap:8px;font-size:.87rem;font-weight:750;color:#e3edac}
+.hero-kicker::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:#c9e883}
+.hero-media{margin:0;position:relative;min-height:260px;background:#cbd5c5;overflow:hidden}
+.hero-media img,.photo-card img,.gare-image img{width:100%;height:100%;display:block;object-fit:cover}
+.hero-media img{position:absolute;inset:0;object-position:center 55%}
+.photo-credit{color:#fff;background:#142b25e8;position:absolute;right:10px;bottom:10px;padding:5px 9px;border-radius:8px;text-decoration:none;font-size:.71rem}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bouton{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;min-height:45px;border-radius:10px;background:var(--accent);color:white;text-decoration:none;font-weight:730}
+.bouton.principal{background:var(--citron);color:#253d2b}
+.bouton.ligne{color:var(--accent);border:1px solid #9db8a8;background:white}
+.hero .bouton.ligne{background:transparent;color:#fff;border-color:#bad1bf}
+.section-titre{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:25px 0 13px}
+.section-titre h2{margin:0}
+.section-titre p{margin:0}
+.carte,.kpi{box-shadow:0 4px 14px #18352b06}
+.indicateurs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.indicateurs .kpi{border:0;min-height:125px;display:grid;align-content:center}
+.indicateurs .kpi:nth-child(1){background:#e5eee0}
+.indicateurs .kpi:nth-child(2){background:#fbdfd2}
+.indicateurs .kpi:nth-child(3){background:#f2e9cc}
+.indicateurs .kpi:nth-child(4){background:#e2edef}
+.indicateurs .val{font-size:clamp(1.5rem,3vw,2.55rem);line-height:1.14;margin:.2rem 0}
+.info-grille{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.photo-card{display:block;position:relative;overflow:hidden;min-height:175px;border-radius:20px;background:#d6e3d6;color:white;text-decoration:none}
+.photo-card img{position:absolute;inset:0}
+.photo-card span{position:absolute;left:0;right:0;bottom:0;padding:24px 16px 13px;background:linear-gradient(transparent,#112822e8);font-weight:750}
+.photo-card:focus-visible{outline-offset:3px}
+.aligne{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.section-note{margin-top:0;color:var(--doux);font-size:.92rem}
+.court{margin:0}
+.photo-triptyque{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.chronique{display:grid;gap:8px;padding:0;list-style:none}
+.chronique a{font-weight:650}
+.tendance{display:grid;grid-template-columns:repeat(var(--colonnes,12),minmax(0,1fr));gap:5px;align-items:end;min-height:112px;margin:12px 0;color:var(--accent)}
+.tendance figure{margin:0;min-width:0;text-align:center}
+.tendance .barre-valeur{display:block;background:#427560;border-radius:6px 6px 2px 2px;min-height:2px;max-width:34px;margin:auto}
+.tendance figure figcaption{font-size:.67rem;margin-top:3px;white-space:nowrap}
+#official-value{color:#1d563e}
+#trajet-form select,#trajet-form input,.galerie-filtres input,.galerie-filtres select{min-width:0;width:100%;min-height:45px}
+.guide-intro{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:20px}
+.guide-intro>div{background:#e9eedb;padding:clamp(22px,4.5vw,46px);border-radius:24px}
+.guide-intro p{margin-bottom:0}
+.guide-intro .hero-media{border-radius:24px;min-height:185px}
+.guide-etape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:14px 0}
+.guide-etape h2{grid-column:1/-1;font-size:1.2rem;margin:4px 0}
+.guide-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 16px}
+.guide-options label{display:flex;flex-direction:row;align-items:center;gap:9px;padding:12px;border:1px solid var(--trait);border-radius:13px;color:var(--texte);cursor:pointer}
+.guide-options label:has(input:checked){box-shadow:inset 0 0 0 1px var(--accent);background:#eff6ed}
+.guide-options input{width:auto!important;min-height:0!important;accent-color:var(--accent);margin:0}
+.horaire-filtres{display:flex;flex-wrap:wrap;gap:8px}
+.horaire-filtres button[aria-pressed=false]{background:#e8eee6;color:var(--texte)}
+.train-option{border:1px solid var(--trait);padding:16px;border-radius:15px;margin-top:9px;background:#fbfcfa}
+.train-option[data-premier=true]{border-color:#6a9984;background:#edf5ed}
+.train-option h3{margin:0;font-variant-numeric:tabular-nums}
+.temps-train{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;max-width:45ch;margin:13px 0}
+.temps-train .rail{height:3px;background:#719d8a;position:relative}
+.temps-train .rail::before,.temps-train .rail::after{content:"";position:absolute;top:-3px;background:#719d8a;width:9px;height:9px;border-radius:50%}
+.temps-train .rail::before{left:0}.temps-train .rail::after{right:0}
+.result-metrics{display:flex;gap:9px;flex-wrap:wrap;align-items:stretch}
+.result-metrics>div{padding:7px 10px;background:#eff1e9;border-radius:10px;font-size:.81rem}
+.result-metrics strong{display:block;color:var(--texte)}
+.gare-image{height:230px;position:relative;border-radius:18px;overflow:hidden;background:#d6e3d6;margin:0 0 16px}
+.galerie-filtres{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.galerie-grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.galerie-grille figure{margin:0;padding:0;background:white;overflow:hidden;border:1px solid var(--trait);border-radius:14px}
+.galerie-grille img,.galerie-grille .image-absente{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#e6eee6}
+.galerie-grille figcaption{padding:12px;font-size:.81rem;overflow-wrap:anywhere}
+.galerie-grille figcaption strong{display:block}
+@media(max-width:850px){.hero{min-height:330px}.indicateurs,.galerie-grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+  header.site{position:static}header.site .barre{padding:10px 12px}nav.menu{margin:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}nav.menu a{font-size:.77rem;padding:7px 3px;text-align:center;line-height:1.2}
+  main{padding:16px 12px 48px}.hero,.guide-intro,.info-grille,.guide-etape,.guide-options{grid-template-columns:1fr}
+  .hero{border-radius:20px;min-height:0}.hero-copy{padding:24px 19px 25px}.hero-media{min-height:225px}
+  .photo-triptyque{grid-template-columns:1fr 1fr}.photo-card{min-height:124px}.indicateurs .kpi{padding:12px;min-height:100px}
+  .tendance{gap:2px}.tendance figure figcaption{font-size:.57rem}
+  .guide-intro>.hero-media{min-height:145px}.guide-etape,.guide-options{gap:8px}
+}
+fieldset.guide-options{border:0;padding:0;min-inline-size:0}
+fieldset.guide-options legend{margin-bottom:9px;font-weight:750}
+button:disabled{opacity:.55;cursor:not-allowed}
+.image-absente{padding:14px}

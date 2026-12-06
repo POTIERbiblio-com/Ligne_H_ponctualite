@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ponctu'H — La Ligne H en direct</title>
+  <meta name="description" content="Retards de la Ligne H du Transilien en temps réel, fiabilité de chaque train et conseils pour choisir le bon train.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>La Ligne H en direct</h1>
+  <p class="chapo">Les trains en circulation en ce moment, leur retard et la ponctualité de la journée. Mise à jour automatique toutes les minutes.</p>
+
+  <div class="grille" id="kpis">
+    <div class="kpi"><div class="val" id="k-circ">…</div><div class="lib">circulations estimées</div></div>
+    <div class="kpi"><div class="val" id="k-retard">…</div><div class="lib">en retard de 5 min ou plus</div></div>
+    <div class="kpi"><div class="val" id="k-ponct">…</div><div class="lib">ponctualité aujourd'hui (passages à moins de 5 min)</div></div>
+    <div class="kpi"><div class="val" id="k-supp">…</div><div class="lib">arrêts supprimés aujourd'hui</div></div>
+  </div>
+
+  <div class="deux-col" style="margin-top:18px">
+    <section class="carte"><h2 style="margin-top:0">Vers Paris Gare du Nord</h2><div id="retour"></div></section>
+    <section class="carte"><h2 style="margin-top:0">Depuis Paris (et Pontoise ↔ Creil)</h2><div id="aller"></div></section>
+  </div>
+  <p class="petit" id="maj"></p>
+
+  <h2>Info trafic et travaux</h2>
+  <section class="carte">
+    <div id="trafic"><p class="vide">Chargement…</p></div>
+  </section>
+  <p><a href="gares.html">Accessibilité et équipements par gare</a></p>
+</main>
+
+<script>
+let gares = {};
+
+async function charger() {
+  try {
+    if (!Object.keys(gares).length) (await api("gares?select=id,nom")).forEach((g) => (gares[g.id] = g.nom));
+    const depuis = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+    const rows = await api(`passages?maj=gte.${depuis}&select=course,numero,mission,destination,direction,gare_id,heure_prevue,heure_estimee,retard_s,statut,maj&order=heure_prevue&limit=5000`);
+    const maintenant = Date.now();
+    const parCourse = {};
+    rows.forEach((r) => (parCourse[r.course] ??= []).push(r));
+
+    const enCirculation = [];
+    for (const appels of Object.values(parCourse)) {
+      const actifs = appels.filter((a) => a.statut !== "SUPPRIME");
+      if (!actifs.length) continue;
+      const t = (a) => Date.parse(a.heure_estimee ?? a.heure_prevue);
+      const passes = actifs.filter((a) => t(a) <= maintenant);
+      const avenir = actifs.filter((a) => t(a) > maintenant);
+      if (!passes.length || !avenir.length) continue;
+      const dernier = passes[passes.length - 1], prochain = avenir[0];
+      enCirculation.push({
+        ...appels[0], dernier, prochain,
+        retard: prochain.retard_s ?? dernier.retard_s,
+        progression: passes.length / actifs.length,
+        suppressions: appels.length - actifs.length,
+      });
+    }
+
+    const enRetard = enCirculation.filter((t) => (t.retard ?? 0) >= 300).length;
+    document.getElementById("k-circ").textContent = enCirculation.length;
+    document.getElementById("k-retard").textContent = enRetard;
+
+    const carte = (t) => `
+      <div class="train-direct">
+        <div><a class="num" href="train.html?n=${encodeURIComponent(t.numero)}">${echapper(t.numero)}</a><div class="mission">${echapper(t.mission ?? "")}</div></div>
+        <div>
+          <div>→ <strong>${echapper(t.destination)}</strong></div>
+          <div class="petit">Entre ${echapper(gares[t.dernier.gare_id] ?? "?")} et ${echapper(gares[t.prochain.gare_id] ?? "?")} · arrivée prévue ${heureLocale(t.prochain.heure_prevue)}</div>
+          <div class="barre-prog"><span style="width:${Math.round(t.progression * 100)}%"></span></div>
+          ${t.suppressions ? `<div class="petit" style="color:var(--ko)">${t.suppressions} arrêt(s) supprimé(s)</div>` : ""}
+        </div>
+        <div class="etat">${badgeRetard(t.retard)}</div>
+      </div>`;
+    const tri = (a, b) => Date.parse(a.prochain.heure_prevue) - Date.parse(b.prochain.heure_prevue);
+    const versParis = enCirculation.filter((t) => /Paris/.test(t.destination ?? "")).sort(tri);
+    const autres = enCirculation.filter((t) => !/Paris/.test(t.destination ?? "")).sort(tri);
+    document.getElementById("retour").innerHTML = versParis.map(carte).join("") || `<p class="vide">Aucun train en circulation dans ce sens.</p>`;
+    document.getElementById("aller").innerHTML = autres.map(carte).join("") || `<p class="vide">Aucun train en circulation dans ce sens.</p>`;
+
+    const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const j = (await api(`stats_jours?jour=eq.${auj}`))[0];
+    document.getElementById("k-ponct").textContent = j ? pct(j.ponctualite) : "–";
+    document.getElementById("k-supp").textContent = j ? j.nb_supprime : "–";
+    const derniereMaj = rows.reduce((instant, row) => Math.max(instant, Date.parse(row.maj) || 0), 0);
+    document.getElementById("maj").textContent = derniereMaj
+      ? `Derniers horaires reçus à ${heureLocale(derniereMaj)} (heure de Paris).`
+      : "Aucun horaire récent reçu du flux PRIM.";
+    if (!derniereMaj) {
+      document.getElementById("k-circ").textContent = "–";
+      document.getElementById("k-retard").textContent = "–";
+      document.getElementById("retour").textContent = "Données temps réel indisponibles.";
+      document.getElementById("aller").textContent = "Données temps réel indisponibles.";
+    }
+  } catch (e) {
+    document.getElementById("maj").textContent = "Impossible de charger les données pour le moment. Nouvel essai dans une minute.";
+    console.error(e);
+  }
+}
+async function chargerTrafic() {
+  try {
+    const depuis = new Date(Date.now() - 2 * 86400000).toISOString();
+    const p = await api(`perturbations?or=(active.eq.true,debut.gte.${depuis})&order=debut.desc&limit=300`);
+    const utiles = p.filter((x) => etatPerturbation(x) !== "terminé");
+    const trafic = utiles.filter((x) => !estAscenseur(x))
+      .sort((a, b) => (etatPerturbation(a) === "en cours" ? -1 : 1) - (etatPerturbation(b) === "en cours" ? -1 : 1));
+    document.getElementById("trafic").innerHTML = trafic.map(cartePerturbation).join("")
+      || `<p class="vide">Aucune perturbation ni travaux annoncés sur la Ligne H.</p>`;
+  } catch (e) {
+    document.getElementById("trafic").innerHTML = `<p class="vide">Info trafic indisponible pour le moment.</p>`;
+  }
+}
+document.addEventListener("DOMContentLoaded", () => { charger(); chargerTrafic(); setInterval(charger, 60000); setInterval(chargerTrafic, 300000); });
+</script>
+</body>
+</html>
