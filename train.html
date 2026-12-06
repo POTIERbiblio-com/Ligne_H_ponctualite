@@ -15,6 +15,7 @@
   <p class="petit"><a href="trains.html">← Toutes les fiches train</a></p>
   <h1 id="titre">Train …</h1>
   <p class="chapo" id="sous"></p>
+  <p class="petit">La fiche utilise les derniers horaires fournis par PRIM, réels ou estimés. Le nombre de jours indique la couverture de chaque statistique.</p>
   <div class="grille" id="kpis"></div>
 
   <section class="carte" id="bloc-alerte" style="margin-top:18px">
@@ -28,9 +29,9 @@
     <p class="petit" id="etat-alerte">Vous recevrez une notification si ce train est en retard ou supprimé, au maximum une fois par jour. Sur iPhone, ajoutez d'abord Ponctu'H à l'écran d'accueil (Partager → « Sur l'écran d'accueil »).</p>
   </section>
 
-  <h2>Retard à l'arrivée au terminus, jour par jour</h2>
+  <h2>Retard au dernier arrêt renseigné, jour par jour</h2>
   <section class="carte"><div class="graphe"><canvas id="g"></canvas></div>
-    <p class="petit">Barre rouge : train supprimé ou en partie supprimé ce jour-là.</p></section>
+    <p class="petit">Une barre rouge signale une suppression complète ou partielle renseignée ce jour-là.</p></section>
 
   <h2>Gare par gare</h2>
   <section class="carte"><div class="table-defile"><table>
@@ -85,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const s = stats.sort((a, b) => b.nb_passages - a.nb_passages)[0];
   sous.innerHTML = `${echapper(s.origine ?? "?")} → ${echapper(s.destination ?? "?")} · départ habituel ${s.heure_depart ?? "–"} · mission ${echapper(s.mission ?? "–")} · observé : ${stats.map((x) => ({ semaine: "en semaine", samedi: "le samedi", dimanche: "le dimanche" }[x.type_jour])).join(", ")}`;
   kpis.innerHTML = `
-    <div class="kpi"><div class="val">${noteHtml(s.note)}</div><div class="lib">note de fiabilité</div></div>
+    <div class="kpi"><div class="val">${s.nb_jours >= 10 ? noteHtml(s.note) : "–"}</div><div class="lib">note indicative (10 jours minimum)</div></div>
     <div class="kpi"><div class="val">${pct(s.ponctualite)}</div><div class="lib">passages à moins de 5 min</div></div>
     <div class="kpi"><div class="val">${minSec(s.retard_moyen_s)}</div><div class="lib">retard moyen par arrêt</div></div>
     <div class="kpi"><div class="val">${minSec(s.retard_p90_s)}</div><div class="lib">9 fois sur 10, retard inférieur à</div></div>

@@ -13,7 +13,7 @@
 <body>
 <main>
   <h1>Fiches train</h1>
-  <p class="chapo">Chaque train de la Ligne H, avec son retard moyen, sa ponctualité, ses suppressions et une note de fiabilité de A à E.</p>
+  <p class="chapo">Comparez les retards, les suppressions et les jours couverts pour les trains de la Ligne H. Les horaires du flux PRIM peuvent être estimés.</p>
 
   <section class="carte">
     <form class="ligne" onsubmit="return false">
@@ -22,7 +22,7 @@
         <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select>
       </label>
       <label>Trier par
-        <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Les moins fiables</option><option value="retard">Retard moyen</option></select>
+        <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Taux à l’heure croissant</option><option value="retard">Retard moyen</option></select>
       </label>
     </form>
   </section>
@@ -32,7 +32,7 @@
       <thead><tr><th>Note</th><th>Train</th><th>Départ</th><th>Trajet</th><th>Ponctualité</th><th>Retard moyen</th><th>Suppressions</th><th>Jours</th></tr></thead>
       <tbody id="corps"><tr><td colspan="8" class="vide">Chargement…</td></tr></tbody>
     </table></div>
-    <p class="petit">Note : A ≥ 95 % de passages à moins de 5 min · B ≥ 90 % · C ≥ 85 % · D ≥ 75 % · E en dessous. Une suppression compte comme un retard.</p>
+    <p class="petit">La note indicative s’affiche à partir de 10 jours. A dès 95 % de passages à moins de 5 min, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous. Une suppression compte comme non ponctuelle.</p>
   </section>
 </main>
 <script>
@@ -44,7 +44,7 @@ function rendre() {
   if (tri.value === "pire") l.sort((a, b) => a.ponctualite - b.ponctualite);
   if (tri.value === "retard") l.sort((a, b) => (b.retard_moyen_s ?? 0) - (a.retard_moyen_s ?? 0));
   corps.innerHTML = l.map((d) => `<tr>
-    <td>${noteHtml(d.note)}</td>
+    <td>${d.nb_jours >= 10 ? noteHtml(d.note) : "–"}</td>
     <td><a class="num" href="train.html?n=${encodeURIComponent(d.numero)}">${echapper(d.numero)}</a><div class="mission">${echapper(d.mission ?? "")}</div></td>
     <td>${d.heure_depart ?? "–"}</td>
     <td>${echapper(d.origine ?? "?")} → ${echapper(d.destination ?? "?")}</td>
