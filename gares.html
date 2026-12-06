@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gares de la Ligne H — Ponctu'H</title>
+  <meta name="description" content="Accessibilité, pannes d'ascenseur, affluence heure par heure et ponctualité de chaque gare de la Ligne H.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Gares de la Ligne H</h1>
+  <p class="chapo">Accessibilité, ascenseurs, affluence heure par heure et ponctualité, gare par gare.</p>
+
+  <section class="carte">
+    <form class="ligne" onsubmit="return false">
+      <label>Gare <select id="gare"></select></label>
+      <label>Jour
+        <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select>
+      </label>
+    </form>
+  </section>
+
+  <div class="grille" id="kpis"></div>
+
+  <div class="deux-col" style="margin-top:18px">
+    <section class="carte">
+      <h2 style="margin-top:0">Affluence selon l'heure</h2>
+      <div class="graphe"><canvas id="gaff"></canvas></div>
+      <p class="petit" id="src-aff">Part des validations de la journée dans chaque tranche horaire (données IDFM). Plus la barre est haute, plus la gare est fréquentée à cette heure-là.</p>
+    </section>
+    <section class="carte">
+      <h2 style="margin-top:0">Info trafic dans cette gare</h2>
+      <div id="trafic"></div>
+    </section>
+  </div>
+
+  <h2>Toutes les gares</h2>
+  <section class="carte"><div class="table-defile"><table>
+    <thead><tr><th>Gare</th><th>Ponctualité des trains</th><th>Retard moyen</th><th>Validations / jour</th><th>Accessibilité</th><th>Ascenseurs en panne</th></tr></thead>
+    <tbody id="toutes"></tbody></table></div>
+    <p class="petit">Ponctualité : passages à moins de 5 min mesurés par Ponctu'H dans la gare. Validations : moyenne par jour sur le dernier trimestre publié par IDFM (les gares hors Île-de-France n'en ont pas).</p>
+  </section>
+</main>
+
+<script>
+let G = {}, graphe = null;
+document.addEventListener("DOMContentLoaded", async () => {
+  const [gares, stats, vals, aff, pert] = await Promise.all([
+    listeGares(), api("stats_gares"), api("validations_annuelles"), api("affluence?limit=10000"),
+    api(`perturbations?active=eq.true&limit=500`),
+  ]);
+  G = { gares, stats, vals, aff, pert: pert.filter((p) => etatPerturbation(p) === "en cours") };
+  const full = await api("gares?select=nom,accessible");
+  G.acc = Object.fromEntries(full.map((g) => [g.nom, g.accessible]));
+  gare.innerHTML = gares.map((g) => `<option>${echapper(g.nom)}</option>`).join("");
+  const p = new URLSearchParams(location.search).get("g");
+  if (p && gares.some((g) => g.nom === p)) gare.value = p;
+  tj.value = typeJourDe();
+  [gare, tj].forEach((el) => el.addEventListener("input", afficher));
+  afficher();
+  tableau();
+});
+
+const touche = (p, nom) => (p.gares ?? []).some((g) => g === nom || g.startsWith(nom + " ("));
+const fmtNb = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("fr-FR"));
+
+function afficher() {
+  const nom = gare.value;
+  history.replaceState(null, "", `?g=${encodeURIComponent(nom)}`);
+  const s = G.stats.find((x) => x.gare === nom);
+  const v = G.vals.find((x) => x.gare_nom === nom);
+  const pannes = G.pert.filter((p) => estAscenseur(p) && touche(p, nom));
+  kpis.innerHTML = `
+    <div class="kpi"><div class="val">${s ? pct(s.ponctualite) : "–"}</div><div class="lib">trains à moins de 5 min dans cette gare</div></div>
+    <div class="kpi"><div class="val">${s ? minSec(s.retard_moyen_s) : "–"}</div><div class="lib">retard moyen au passage</div></div>
+    <div class="kpi"><div class="val">${v ? fmtNb(v.validations) : "–"}</div><div class="lib">validations par jour en moyenne</div></div>
+    <div class="kpi"><div class="val" style="font-size:1.2rem">${echapper(G.acc[nom] ?? "Non renseignée")}</div><div class="lib">accessibilité (IDFM)</div></div>
+    <div class="kpi"><div class="val" style="color:${pannes.length ? "var(--ko)" : "var(--ok)"}">${pannes.length}</div><div class="lib">ascenseur(s) en panne en ce moment</div></div>`;
+
+  const lignes = G.pert.filter((p) => touche(p, nom));
+  trafic.innerHTML = lignes.map(cartePerturbation).join("") || `<p class="vide">Rien à signaler dans cette gare.</p>`;
+
+  const a = G.aff.filter((x) => x.gare_nom === nom && x.type_jour === tj.value)
+    .map((x) => ({ ...x, h: parseInt(x.tranche, 10) })).filter((x) => !isNaN(x.h)).sort((x, y) => x.h - y.h);
+  if (graphe) graphe.destroy();
+  if (!a.length) { src_aff_vide(true); return; }
+  src_aff_vide(false);
+  const max = Math.max(...a.map((x) => x.part));
+  graphe = new Chart(gaff, { type: "bar",
+    data: { labels: a.map((x) => `${x.h} h`), datasets: [{ label: "% des validations", data: a.map((x) => x.part),
+      backgroundColor: a.map((x) => x.part >= 0.8 * max ? "#b83232" : x.part >= 0.5 * max ? "#b7791f" : "#1f4e79") }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: (v) => v + " %" } } } } });
+}
+function src_aff_vide(vide) {
+  document.getElementById("gaff").style.display = vide ? "none" : "block";
+  document.getElementById("src-aff").textContent = vide
+    ? "Pas de données d'affluence pour cette gare (gare hors Île-de-France ou non publiée par IDFM)."
+    : "Part des validations de la journée dans chaque tranche horaire (données IDFM, dernier trimestre publié). Rouge : heures les plus chargées.";
+}
+function tableau() {
+  toutes.innerHTML = G.gares.map((g) => {
+    const s = G.stats.find((x) => x.gare === g.nom), v = G.vals.find((x) => x.gare_nom === g.nom);
+    const pannes = G.pert.filter((p) => estAscenseur(p) && touche(p, g.nom)).length;
+    return `<tr><td><a href="?g=${encodeURIComponent(g.nom)}" onclick="gare.value=this.textContent;afficher();scrollTo(0,0);return false">${echapper(g.nom)}</a></td>
+      <td>${s ? pct(s.ponctualite) : "–"}</td><td>${s ? minSec(s.retard_moyen_s) : "–"}</td><td>${v ? fmtNb(v.validations) : "–"}</td>
+      <td>${echapper(G.acc[g.nom] ?? "–")}</td><td>${pannes ? `<span class="badge b-ko">${pannes}</span>` : `<span class="badge b-ok">0</span>`}</td></tr>`;
+  }).join("");
+}
+</script>
+</body>
+</html>

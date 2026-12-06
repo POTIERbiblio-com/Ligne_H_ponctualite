@@ -1,7 +1,7 @@
-// Service worker minimal : permet d'installer Ponctu'H comme une appli.
-// Les pages et les styles sont mis en cache ; les données restent toujours en direct.
-const CACHE = "ponctuh-v1";
-const FICHIERS = ["./", "index.html", "itineraire.html", "trains.html", "train.html", "qualite.html", "apropos.html",
+// Service worker : installation comme une appli, cache des pages, et réception des alertes.
+// Les données restent toujours en direct.
+const CACHE = "ponctuh-v2";
+const FICHIERS = ["./", "index.html", "itineraire.html", "trains.html", "train.html", "gares.html", "qualite.html", "apropos.html",
   "assets/style.css", "assets/app.js", "assets/icone.svg", "manifest.json"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
@@ -13,4 +13,21 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(fetch(e.request).then((r) => {
     const copie = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copie)); return r;
   }).catch(() => caches.match(e.request)));
+});
+
+// Alertes de retard
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { titre: "Ponctu'H", corps: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.titre || "Ponctu'H", {
+    body: d.corps || "", icon: "assets/icone.svg", badge: "assets/icone.svg", data: { url: d.url || "./" }, tag: d.titre,
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || "./";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((liste) => {
+    for (const c of liste) if (c.url === url && "focus" in c) return c.focus();
+    return clients.openWindow(url);
+  }));
 });

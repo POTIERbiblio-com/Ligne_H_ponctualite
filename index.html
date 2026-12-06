@@ -27,6 +27,16 @@
     <section class="carte"><h2 style="margin-top:0">Depuis Paris (et Pontoise ↔ Creil)</h2><div id="aller"></div></section>
   </div>
   <p class="petit" id="maj"></p>
+
+  <h2>Info trafic et travaux</h2>
+  <section class="carte">
+    <div id="trafic"><p class="vide">Chargement…</p></div>
+  </section>
+  <section class="carte">
+    <h2 style="margin-top:0">Ascenseurs en panne</h2>
+    <div id="ascenseurs"><p class="vide">Chargement…</p></div>
+    <p class="petit">Détail gare par gare (accessibilité, affluence) dans la page <a href="gares.html">Gares</a>.</p>
+  </section>
 </main>
 
 <script>
@@ -89,7 +99,24 @@ async function charger() {
     console.error(e);
   }
 }
-document.addEventListener("DOMContentLoaded", () => { charger(); setInterval(charger, 60000); });
+async function chargerTrafic() {
+  try {
+    const depuis = new Date(Date.now() - 2 * 86400000).toISOString();
+    const p = await api(`perturbations?or=(active.eq.true,debut.gte.${depuis})&order=debut.desc&limit=300`);
+    const utiles = p.filter((x) => etatPerturbation(x) !== "terminé");
+    const trafic = utiles.filter((x) => !estAscenseur(x))
+      .sort((a, b) => (etatPerturbation(a) === "en cours" ? -1 : 1) - (etatPerturbation(b) === "en cours" ? -1 : 1));
+    const asc = utiles.filter((x) => estAscenseur(x) && etatPerturbation(x) === "en cours");
+    document.getElementById("trafic").innerHTML = trafic.map(cartePerturbation).join("")
+      || `<p class="vide">Aucune perturbation ni travaux annoncés sur la Ligne H.</p>`;
+    document.getElementById("ascenseurs").innerHTML = asc.length
+      ? `<p><strong>${asc.length}</strong> ascenseur(s) signalé(s) en panne.</p>` + asc.map(cartePerturbation).join("")
+      : `<p class="vide">Aucune panne d'ascenseur signalée.</p>`;
+  } catch (e) {
+    document.getElementById("trafic").innerHTML = `<p class="vide">Info trafic indisponible pour le moment.</p>`;
+  }
+}
+document.addEventListener("DOMContentLoaded", () => { charger(); chargerTrafic(); setInterval(charger, 60000); setInterval(chargerTrafic, 300000); });
 </script>
 </body>
 </html>

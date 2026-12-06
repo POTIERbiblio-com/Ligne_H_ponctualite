@@ -1,6 +1,7 @@
 // Ponctu'H — fonctions communes à toutes les pages
 const SUPABASE_URL = "https://bqkxlnylwaglbgxnsisj.supabase.co";
 const SUPABASE_CLE = "sb_publishable_itfzY3rjlIvmzjPQSBna_g_oVfk0Zcg"; // clé publique (lecture seule)
+const VAPID_PUBLIQUE = "BL5bzpUI48LtX6n8d37RRsSqLm0lVPel2VNdAPT7Zd1HELo1Uhc6Fps8E_U4mgiD-I-rW4wNkLVGl03EFNRFGrw";
 
 async function api(chemin) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${chemin}`, { headers: { apikey: SUPABASE_CLE } });
@@ -15,7 +16,8 @@ async function rpc(fonction, params) {
     body: JSON.stringify(params),
   });
   if (!r.ok) throw new Error(`Erreur ${r.status} sur ${fonction}`);
-  return r.json();
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
 }
 
 // Compteur de visites anonyme (aucun cookie, aucune donnée personnelle)
@@ -35,6 +37,7 @@ const PAGES = [
   ["index.html", "En direct"],
   ["itineraire.html", "Quel train prendre ?"],
   ["trains.html", "Fiches train"],
+  ["gares.html", "Gares"],
   ["qualite.html", "Analyse qualité"],
   ["apropos.html", "À propos"],
 ];
@@ -84,6 +87,53 @@ const echapper = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 async function listeGares() {
   const g = await api("gares?select=id,nom&order=nom");
   return g.sort((a, b) => (a.nom === "Paris Gare du Nord" ? -1 : b.nom === "Paris Gare du Nord" ? 1 : a.nom.localeCompare(b.nom, "fr")));
+}
+
+// Info trafic : classement et affichage
+const estAscenseur = (p) => /ascenseur/i.test(`${p.type} ${p.titre}`);
+function etatPerturbation(p) {
+  const maintenant = Date.now();
+  if (p.active && (!p.debut || Date.parse(p.debut) <= maintenant)) return "en cours";
+  if (p.debut && Date.parse(p.debut) > maintenant && (!p.fin || Date.parse(p.fin) > maintenant)) return "à venir";
+  return "terminé";
+}
+const dateCourte = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }) : "?";
+function cartePerturbation(p) {
+  const etat = etatPerturbation(p);
+  const badge = etat === "en cours" ? (/bloqu|interromp|supprim/i.test(p.gravite + p.message) ? "b-ko" : "b-moyen") : "b-neutre";
+  return `<details class="perturbation">
+    <summary><span class="badge ${badge}">${etat}</span> <strong>${echapper(p.titre || "Information")}</strong>
+      <span class="petit">· ${echapper((p.gares ?? []).map((g) => g.replace(/ \(.*\)$/, "")).slice(0, 4).join(", "))}${(p.gares ?? []).length > 4 ? "…" : ""}</span></summary>
+    <p style="white-space:pre-line">${echapper(p.message)}</p>
+    <p class="petit">Du ${dateCourte(p.debut)} au ${dateCourte(p.fin)} · ${echapper(p.type)}</p>
+  </details>`;
+}
+
+// Alertes sur téléphone (Web Push)
+function cleVapid(b64) {
+  const p = "=".repeat((4 - (b64.length % 4)) % 4);
+  const brut = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from([...brut].map((c) => c.charCodeAt(0)));
+}
+const pushDisponible = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+async function abonnementActuel() {
+  if (!pushDisponible()) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+async function activerAlerte(numero, seuil) {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error("permission");
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleVapid(VAPID_PUBLIQUE) });
+  const j = sub.toJSON();
+  await rpc("sabonner", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_numero: numero, p_seuil: seuil });
+}
+async function desactiverAlerte() {
+  const sub = await abonnementActuel();
+  if (!sub) return;
+  await rpc("se_desabonner", { p_endpoint: sub.endpoint });
+  await sub.unsubscribe();
 }
 
 document.addEventListener("DOMContentLoaded", habillage);

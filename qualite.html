@@ -48,6 +48,13 @@
     <div class="table-defile"><table><thead><tr><th>Pluie dans l'heure</th><th>Passages</th><th>Ponctualité</th><th>Retard moyen</th></tr></thead><tbody id="meteo"></tbody></table></div>
     <p class="petit">Météo horaire à Ermont - Eaubonne (Open-Meteo), croisée avec chaque passage. L'écart ne devient significatif qu'après plusieurs épisodes de pluie.</p>
   </section>
+
+  <h2>6. Ponctualité officielle et mesures Ponctu'H</h2>
+  <section class="carte">
+    <div class="graphe"><canvas id="gof"></canvas></div>
+    <div id="lecture-of"></div>
+    <p class="petit">Courbe : ponctualité mensuelle officielle de la Ligne H publiée par SNCF Voyageurs (part des <strong>voyageurs</strong> arrivés avec moins de 5 min de retard). Points : ponctualité mesurée par Ponctu'H (part des <strong>passages en gare</strong> à moins de 5 min). Les deux indicateurs ne se calculent pas de la même façon : l'intérêt est de comparer leurs tendances, pas leurs valeurs exactes.</p>
+  </section>
 </main>
 
 <script>
@@ -126,6 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 5. Météo
   const ordre = ["sec", "pluie faible", "pluie forte", "inconnu"];
   meteo.sort((a, b) => ordre.indexOf(a.pluie) - ordre.indexOf(b.pluie));
+  officielle();
   document.getElementById("meteo").innerHTML = meteo.map((m) => `<tr><td>${echapper(m.pluie)}</td><td>${m.nb.toLocaleString("fr-FR")}</td><td>${pct(m.ponctualite)}</td><td>${minSec(m.retard_moyen_s)}</td></tr>`).join("");
 });
 
@@ -137,6 +145,24 @@ function carte(canvas, labels, valeurs, centre, lsc, lic, titre) {
       { label: "Limite haute", data: lsc, borderColor: C.rouge, borderDash: [3, 3], pointRadius: 0, stepped: true },
       { label: "Limite basse", data: lic, borderColor: C.rouge, borderDash: [3, 3], pointRadius: 0, stepped: true } ] },
     options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+}
+async function officielle() {
+  const [off, mes] = await Promise.all([api("regularite_officielle?ligne=eq.H&order=mois"), api("stats_mois?order=mois")]);
+  if (!off.length) return;
+  const echelle = off.every((o) => Number(o.taux) <= 1) ? 100 : 1;
+  const recents = off.slice(-36);
+  const mois = [...new Set([...recents.map((o) => o.mois), ...mes.map((m) => m.mois)])].sort();
+  const lib = (m) => new Date(m + "T12:00:00").toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
+  new Chart(gof, { type: "line",
+    data: { labels: mois.map(lib), datasets: [
+      { label: "Officielle SNCF (voyageurs)", data: mois.map((m) => { const o = off.find((x) => x.mois === m); return o ? Number(o.taux) * echelle : null; }), borderColor: C.gris, backgroundColor: C.gris, spanGaps: true, tension: 0.2 },
+      { label: "Mesurée par Ponctu'H (passages)", data: mois.map((m) => { const x = mes.find((y) => y.mois === m); return x ? Number(x.ponctualite) : null; }), borderColor: C.bleu, backgroundColor: C.bleu, showLine: false, pointRadius: 6 } ] },
+    options: { maintainAspectRatio: false, scales: { y: { suggestedMin: 80, max: 100, ticks: { callback: (v) => v + " %" } } } } });
+  const t = recents.map((o) => Number(o.taux) * echelle);
+  const moy12 = t.slice(-12).reduce((a, b) => a + b, 0) / Math.min(12, t.length);
+  const dernier = recents[recents.length - 1];
+  lecture(document.getElementById("lecture-of"),
+    `Dernier mois publié (${lib(dernier.mois)}) : ${pct(Number(dernier.taux) * echelle)}. Moyenne des 12 derniers mois publiés : ${pct(moy12)}.`);
 }
 function lecture(el, texte) { el.innerHTML = `<p><strong>Lecture :</strong> ${texte}</p>`; }
 </script>

@@ -10,6 +10,9 @@ Projet personnel et indépendant de Julie Potier (BUT QLIO). Sans lien avec SNCF
 |---|---|
 | Fonction Supabase `collecte-ligne-h` | Toutes les 2 min : API PRIM `estimated-timetable` (SIRI Lite) → table `passages` |
 | Fonction Supabase `collecte-meteo` | Toutes les heures : Open-Meteo → table `meteo` |
+| Fonction Supabase `collecte-trafic` | Toutes les 5 min : info trafic, travaux et pannes d'ascenseur (PRIM line_reports) → `perturbations` |
+| Fonction Supabase `import-opendata` | Chaque lundi : affluence, validations, accessibilité (IDFM) et régularité officielle (SNCF) |
+| Fonction Supabase `envoi-alertes` | Toutes les 2 min : notifications Web Push aux abonnés dont le train est en retard ou supprimé |
 | Vues `stats_*` (rafraîchies toutes les 10 min) | Fiches train, indicateurs journaliers, Pareto gares, tranches horaires, météo |
 | Fonction SQL `quel_train()` | Probabilité d'arriver à temps pour chaque train d'un trajet |
 | Ce dépôt (GitHub Pages) | Site statique HTML/JS, installable comme une appli (PWA) |
@@ -18,7 +21,8 @@ Projet personnel et indépendant de Julie Potier (BUT QLIO). Sans lien avec SNCF
 
 - `index.html` : trains en circulation et ponctualité du jour
 - `itineraire.html` : « Quel train prendre ? »
-- `trains.html` / `train.html?n=…` : fiches train
+- `trains.html` / `train.html?n=…` : fiches train, avec alerte sur téléphone
+- `gares.html` : accessibilité, ascenseurs, affluence horaire, validations et ponctualité par gare
 - `qualite.html` : carte p, carte X-mR, Pareto, ponctualité par heure, effet de la pluie
 - `apropos.html` : méthode, définitions, sources, limites
 

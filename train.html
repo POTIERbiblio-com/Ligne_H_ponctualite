@@ -17,6 +17,17 @@
   <p class="chapo" id="sous"></p>
   <div class="grille" id="kpis"></div>
 
+  <section class="carte" id="bloc-alerte" style="margin-top:18px">
+    <h2 style="margin-top:0">Être prévenu sur mon téléphone</h2>
+    <div class="alerte-train">
+      <label>Me prévenir à partir de
+        <select id="seuil"><option value="3">3 min de retard</option><option value="5" selected>5 min de retard</option><option value="10">10 min de retard</option></select>
+      </label>
+      <button id="btn-alerte" type="button">Activer l'alerte</button>
+    </div>
+    <p class="petit" id="etat-alerte">Vous recevrez une notification si ce train est en retard ou supprimé, au maximum une fois par jour. Sur iPhone, ajoutez d'abord Ponctu'H à l'écran d'accueil (Partager → « Sur l'écran d'accueil »).</p>
+  </section>
+
   <h2>Retard à l'arrivée au terminus, jour par jour</h2>
   <section class="carte"><div class="graphe"><canvas id="g"></canvas></div>
     <p class="petit">Barre rouge : train supprimé ou en partie supprimé ce jour-là.</p></section>
@@ -27,11 +38,43 @@
     <tbody id="gares"></tbody></table></div></section>
 </main>
 <script>
+async function initAlerte(n) {
+  const btn = document.getElementById("btn-alerte"), etat = document.getElementById("etat-alerte");
+  if (!pushDisponible()) {
+    btn.disabled = true;
+    etat.textContent = "Votre navigateur ne permet pas les notifications. Sur iPhone, ajoutez d'abord Ponctu'H à l'écran d'accueil, puis ouvrez-le depuis l'icône.";
+    return;
+  }
+  let actif = false;
+  const rafraichir = async () => {
+    const sub = await abonnementActuel();
+    const ab = sub ? (await rpc("mon_abonnement", { p_endpoint: sub.endpoint }))?.[0] : null;
+    actif = !!ab && ab.numero === n;
+    btn.textContent = actif ? "Désactiver l'alerte" : "Activer l'alerte";
+    if (actif) { seuil.value = String(ab.seuil_min); etat.textContent = `Alerte active : vous serez prévenu dès ${ab.seuil_min} min de retard ou en cas de suppression.`; }
+    else if (ab) etat.textContent = `Une alerte est déjà active pour le train ${ab.numero}. L'activer ici la remplacera (une alerte par téléphone).`;
+  };
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      if (actif) await desactiverAlerte(); else await activerAlerte(n, Number(seuil.value));
+      await rafraichir();
+    } catch (e) {
+      etat.textContent = e.message === "permission"
+        ? "Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur pour ce site."
+        : "L'alerte n'a pas pu être activée. Réessayez dans un instant.";
+    }
+    btn.disabled = false;
+  });
+  rafraichir().catch(() => {});
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   const n = new URLSearchParams(location.search).get("n");
   if (!n) { titre.textContent = "Train introuvable"; return; }
   document.title = `Train ${n} — Ponctu'H`;
   titre.textContent = `Train ${n}`;
+  initAlerte(n);
   const nq = encodeURIComponent(n);
   const [stats, parGare, passages] = await Promise.all([
     api(`stats_trains?numero=eq.${nq}`),
@@ -40,7 +83,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   ]);
   if (!stats.length) { sous.textContent = "Pas encore assez de passages observés pour ce train."; return; }
   const s = stats.sort((a, b) => b.nb_passages - a.nb_passages)[0];
-  sous.innerHTML = `${echapper(s.origine ?? "?")} → ${echapper(s.destination ?? "?")} · départ habituel ${s.heure_depart ?? "–"} · mission ${echapper(s.mission ?? "–")} · circule le ${stats.map((x) => x.type_jour).join(", ")}`;
+  sous.innerHTML = `${echapper(s.origine ?? "?")} → ${echapper(s.destination ?? "?")} · départ habituel ${s.heure_depart ?? "–"} · mission ${echapper(s.mission ?? "–")} · observé : ${stats.map((x) => ({ semaine: "en semaine", samedi: "le samedi", dimanche: "le dimanche" }[x.type_jour])).join(", ")}`;
   kpis.innerHTML = `
     <div class="kpi"><div class="val">${noteHtml(s.note)}</div><div class="lib">note de fiabilité</div></div>
     <div class="kpi"><div class="val">${pct(s.ponctualite)}</div><div class="lib">passages à moins de 5 min</div></div>
