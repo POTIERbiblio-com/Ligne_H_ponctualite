@@ -208,7 +208,7 @@ form.addEventListener("submit", async (event) => {
     rpc("historique_guide_h", { p_depart: departure.id, p_arrivee: arrival.id, p_date: day }),
     api(`affluence?gare_nom=eq.${filtre(departure.nom)}&type_jour=eq.${type}&select=tranche,part`),
     today ? lignesPaginees(`passages?jour=eq.${day}&gare_id=in.(${filtre(departure.id)},${filtre(arrival.id)})&select=id,course,numero,gare_id,heure_prevue,heure_estimee,statut,maj&order=id`) : Promise.resolve([]),
-    lignesPaginees("perturbations?active=eq.true&order=debut.asc.nullsfirst,id"),
+    lignesPaginees(`perturbations?or=(active.eq.true,debut.gte.${day}T00:00:00Z)&order=debut.asc.nullsfirst,id`),
   ]);
   if (request !== recherche) return;
   const historyById = new Map((history.value ?? []).map((item) => [item.numero, item]));

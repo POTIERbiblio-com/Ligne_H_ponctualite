@@ -200,3 +200,6 @@ fieldset.guide-options{border:0;padding:0;min-inline-size:0}
 fieldset.guide-options legend{margin-bottom:9px;font-weight:750}
 button:disabled{opacity:.55;cursor:not-allowed}
 .image-absente{padding:14px}
+
+.indic-icone{width:21px;height:21px;flex:none;color:var(--accent)}
+.indic-nom{display:flex;align-items:center;gap:7px}

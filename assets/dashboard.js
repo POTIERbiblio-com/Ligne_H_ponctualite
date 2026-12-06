@@ -51,7 +51,8 @@ async function dashboardArrivees() {
 
 async function dashboardTrafic() {
   try {
-    const avis = await lignesPaginees("perturbations?active=eq.true&order=debut.asc.nullsfirst,id");
+    const now = new Date().toISOString();
+    const avis = await lignesPaginees(`perturbations?or=(active.eq.true,debut.gt.${now})&order=debut.asc.nullsfirst,id`);
     const futurs = avis.filter((p) => !estAscenseur(p) && etatPerturbation(p) === "à venir");
     const enCours = avis.filter((p) => !estAscenseur(p) && etatPerturbation(p) === "en cours");
     const ascenseurs = avis.filter((p) => estAscenseur(p) && etatPerturbation(p) === "en cours");
