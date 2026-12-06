@@ -82,7 +82,7 @@ let demandeGare = 0;
 async function afficher() {
   const demande = ++demandeGare;
   const nom = gare.value;
-  const aliases = { parisgaredunord:"garedunord" };
+  const aliases = { parisgaredunord:"parisnord" };
   const id = nomNormalise(nom);
   const localFavorite = { pontoise: 188, lisleadamparmain: 145 };
   const photo = photosGares.find((item) => item[0] === localFavorite[id]) || photosGares.find((item) =>

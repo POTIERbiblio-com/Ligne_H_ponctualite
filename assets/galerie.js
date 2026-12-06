@@ -7,7 +7,8 @@ let limit = PAGE_SIZE;
 let focusPhoto = initial != null;
 
 function afficherPhotos() {
-  const term = nomNormalise(q("photo-recherche").value);
+  const search = nomNormalise(q("photo-recherche").value);
+  const term = ["parisgaredunord", "garedunord"].includes(search) ? "parisnord" : search;
   const collection = q("photo-rubrique").value;
   const trouvees = photos.filter((photo) => (!collection || photo[2] === collection)
     && (!term || nomNormalise([photo[1],photo[3],photo[4]].join(" ")).includes(term)));
