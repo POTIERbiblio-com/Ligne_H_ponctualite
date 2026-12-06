@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indicateurs de la ligne H — Ponctu’H</title>
+  <meta name="description" content="Préparez votre trajet sur la ligne H et retrouvez le trafic, les travaux et les indicateurs de ponctualité.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#183c32">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js" defer></script>
+  <script src="assets/dashboard.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Indicateurs de la ligne H</h1>
+  <p class="chapo">Ponctualité officielle des voyageurs, arrivées confirmées et suppressions relevées.</p>
+
+  <div class="section-titre"><h2>La ligne aujourd’hui</h2><p id="dashboard-date" class="petit">Heure de Paris</p></div>
+  <section class="grille indicateurs" aria-label="Indicateurs de service">
+    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Ponctualité officielle</div><div class="val" id="official-value">—</div><div class="lib" id="official-month">Dernier mois publié</div></div>
+    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 11h14M8 18l-2 2m10-2 2 2M8 15h1m6 0h1"/></svg>Arrivées confirmées</div><div class="val" id="confirmed-value">—</div><div class="lib">Arrêts pour lesquels une heure réelle est disponible aujourd’hui</div></div>
+    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="m8 16 8-8"/></svg>Arrêts supprimés</div><div class="val" id="cancelled-value">—</div><div class="lib">Signalés par PRIM aujourd’hui</div></div>
+    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 9 15H3L12 4Z"/><path d="M12 9v4m0 3h.01"/></svg>Info trafic</div><div class="val" id="notices-value">—</div><div class="lib" id="notices-label">Avis en cours · ligne H</div></div>
+  </section>
+
+  <div class="section-titre"><h2>Comprendre la ponctualité</h2><a href="qualite.html">Ouvrir l’analyse détaillée</a></div>
+  <div class="info-grille">
+    <section class="carte"><h3>Ponctualité des voyageurs</h3><p class="section-note">Part des voyageurs arrivés avec moins de 5 minutes de retard. Source SNCF Voyageurs.</p><div id="monthly"><p class="petit">Chargement…</p></div></section>
+    <section class="carte"><h3>Arrivées confirmées aujourd’hui</h3><p class="section-note">Écart entre l’arrivée réelle et l’horaire prévu pour les arrêts documentés. Les suppressions figurent dans leur propre indicateur.</p><div id="delay-bands"><p class="petit">Chargement…</p></div></section>
+  </div>
+
+  <div class="section-titre"><h2>Avant de partir</h2><a href="direct.html">Voir tous les avis trafic</a></div>
+  <div class="info-grille">
+    <section class="carte"><h3>Perturbations et travaux</h3><div id="dashboard-notices"><p class="petit">Chargement…</p></div></section>
+    <section class="carte"><h3>Accessibilité en gare</h3><p class="section-note" id="elevators">Chargement des signalements…</p><p>Vérifiez l’accès aux quais et les équipements sur les fiches des gares que vous utilisez.</p><a class="bouton ligne" href="gares.html">Choisir une gare</a></section>
+  </div>
+
+  <div class="section-titre"><h2>Découvrir la ligne</h2><a href="galerie.html">Parcourir la photothèque</a></div>
+  <div class="photo-triptyque">
+    <a class="photo-card" href="gares.html?g=Pontoise"><img loading="lazy" src="assets/media/pontoise.webp" alt=""><span>Gare de Pontoise</span></a>
+    <a class="photo-card" href="galerie.html?photo=289"><img loading="lazy" src="assets/media/interieur.webp" alt=""><span>À bord du Francilien</span></a>
+    <a class="photo-card" href="galerie.html?photo=138"><img loading="lazy" src="assets/media/quai.webp" alt=""><span>Sur les quais</span></a>
+  </div>
+</main>
+</body>
+</html>

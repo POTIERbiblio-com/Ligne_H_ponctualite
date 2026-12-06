@@ -1,5 +1,6 @@
 const PHOTOS_LOCALES = new Map([
   [138, "quai"], [145, "rame"], [188, "pontoise"], [289, "interieur"],
+  [179, "hall-paris-nord"], [198, "hall-saint-denis"], [308, "epinay"], [402, "voyageurs-paris-nord"],
 ]);
 const photoData = () => fetch("assets/photos.json.gz").then(jsonCompresse);
 

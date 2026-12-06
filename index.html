@@ -3,55 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ponctu’H — Votre trajet sur la ligne H</title>
-  <meta name="description" content="Préparez votre trajet sur la ligne H et retrouvez le trafic, les travaux et les indicateurs de ponctualité.">
+  <title>Ponctu’H — Quel train prendre sur la ligne H ?</title>
+  <meta name="description" content="Comparez deux départs de la ligne H pour savoir quelle marge vous avez avant l’heure à laquelle vous devez arriver.">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#183c32">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/voyage.css">
   <script src="assets/app.js" defer></script>
-  <script src="assets/dashboard.js" defer></script>
+  <script src="assets/accueil.js" defer></script>
 </head>
-<body>
+<body class="accueil-voyage">
 <main>
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="hero-kicker">Ligne H · Transilien</span>
-      <h1>Votre trajet sur la ligne H</h1>
-      <p>Choisissez vos gares, comparez les horaires et vérifiez les conditions de voyage avant de partir.</p>
-      <div class="actions"><a class="bouton principal" href="itineraire.html">Préparer mon trajet <span aria-hidden="true">→</span></a><a class="bouton ligne" href="direct.html">Trafic en direct</a></div>
+  <section class="voyage-hero">
+    <div class="voyage-intro">
+      <p class="libelle-ligne"><span aria-hidden="true">H</span> Votre trajet sur la ligne H</p>
+      <h1>Mon train habituel<br> ou celui d’avant&nbsp;?</h1>
+      <p>Un rendez-vous, un cours, une prise de poste&nbsp;? Comparez les départs et voyez combien de minutes de marge vous laisse chaque train.</p>
     </div>
-    <figure class="hero-media">
-      <img src="assets/media/rame.webp" fetchpriority="high" alt="Rame Francilien à quai à L’Isle-Adam–Parmain">
-      <a class="photo-credit" href="galerie.html?photo=145">L’Isle-Adam–Parmain · crédit photo</a>
+    <figure class="image-voyage image-hero">
+      <img src="assets/media/epinay.webp" fetchpriority="high" alt="Un Francilien de la ligne H à quai à Épinay–Villetaneuse">
+      <figcaption><span>Épinay–Villetaneuse</span><a href="galerie.html?photo=308" aria-label="Crédit de la photo d’Épinay–Villetaneuse">Remontees · CC BY-SA 4.0 ↗</a></figcaption>
     </figure>
+    <form class="depart-rapide" id="depart-rapide" action="itineraire.html" method="get">
+      <input type="hidden" name="lancer" value="1">
+      <div class="depart-entete">
+        <h2>Comparer mes trains</h2>
+        <a href="itineraire.html?besoin=mobilite">Options d’accessibilité</a>
+      </div>
+      <div class="depart-champs" id="depart-champs" hidden>
+        <label>Je pars de <select id="rapide-dep" name="dep" required><option value="">Choisir une gare</option></select></label>
+        <button class="inverser" id="rapide-inverser" type="button" aria-label="Inverser les gares">⇄</button>
+        <label>Je vais à <select id="rapide-arr" name="arr" required><option value="">Choisir une gare</option></select></label>
+        <label>Le <input id="rapide-jour" name="jour" type="date" required></label>
+        <label>J’arrive avant <span class="facultatif">(facultatif)</span><input id="rapide-heure" name="avant" type="time"></label>
+        <button class="action-voyage" type="submit">Comparer <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="petit" id="rapide-etat">Vous ne précisez pas d’heure ? Le guide compare les créneaux de la journée.</p>
+      <a class="bouton" id="rapide-secours" href="itineraire.html">Ouvrir le guide de trajet</a>
+    </form>
   </section>
 
-  <div class="section-titre"><h2>La ligne aujourd’hui</h2><p id="dashboard-date" class="petit">Heure de Paris</p></div>
-  <section class="grille indicateurs" aria-label="Indicateurs de service">
-    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Ponctualité officielle</div><div class="val" id="official-value">—</div><div class="lib" id="official-month">Dernier mois publié</div></div>
-    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 11h14M8 18l-2 2m10-2 2 2M8 15h1m6 0h1"/></svg>Arrivées confirmées</div><div class="val" id="confirmed-value">—</div><div class="lib">Arrêts pour lesquels une heure réelle est disponible aujourd’hui</div></div>
-    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="m8 16 8-8"/></svg>Arrêts supprimés</div><div class="val" id="cancelled-value">—</div><div class="lib">Signalés par PRIM aujourd’hui</div></div>
-    <div class="kpi"><div class="lib indic-nom"><svg class="indic-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 9 15H3L12 4Z"/><path d="M12 9v4m0 3h.01"/></svg>Info trafic</div><div class="val" id="notices-value">—</div><div class="lib" id="notices-label">Avis en cours · ligne H</div></div>
+  <section class="voyage-trafic" aria-labelledby="titre-trafic">
+    <span class="signal-trafic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v8m0 4h.01"/><circle cx="12" cy="12" r="10"/></svg></span>
+    <div><h2 id="titre-trafic">Vous partez maintenant ?</h2><p id="voyage-avis" aria-live="polite">Consultez les prochains trains et les avis sur la ligne.</p></div>
+    <a class="bouton ligne" href="direct.html">Voir le trafic en direct <span aria-hidden="true">↗</span></a>
   </section>
 
-  <div class="section-titre"><h2>Comprendre la ponctualité</h2><a href="qualite.html">Ouvrir l’analyse détaillée</a></div>
-  <div class="info-grille">
-    <section class="carte"><h3>Ponctualité des voyageurs</h3><p class="section-note">Part des voyageurs arrivés avec moins de 5 minutes de retard. Source SNCF Voyageurs.</p><div id="monthly"><p class="petit">Chargement…</p></div></section>
-    <section class="carte"><h3>Arrivées confirmées aujourd’hui</h3><p class="section-note">Écart entre l’arrivée réelle et l’horaire prévu pour les arrêts documentés. Les suppressions figurent dans leur propre indicateur.</p><div id="delay-bands"><p class="petit">Chargement…</p></div></section>
-  </div>
-
-  <div class="section-titre"><h2>Avant de partir</h2><a href="direct.html">Voir tous les avis trafic</a></div>
-  <div class="info-grille">
-    <section class="carte"><h3>Perturbations et travaux</h3><div id="dashboard-notices"><p class="petit">Chargement…</p></div></section>
-    <section class="carte"><h3>Accessibilité en gare</h3><p class="section-note" id="elevators">Chargement des signalements…</p><p>Vérifiez l’accès aux quais et les équipements sur les fiches des gares que vous utilisez.</p><a class="bouton ligne" href="gares.html">Choisir une gare</a></section>
-  </div>
-
-  <div class="section-titre"><h2>Découvrir la ligne</h2><a href="galerie.html">Parcourir la photothèque</a></div>
-  <div class="photo-triptyque">
-    <a class="photo-card" href="gares.html?g=Pontoise"><img loading="lazy" src="assets/media/pontoise.webp" alt=""><span>Gare de Pontoise</span></a>
-    <a class="photo-card" href="galerie.html?photo=289"><img loading="lazy" src="assets/media/interieur.webp" alt=""><span>À bord du Francilien</span></a>
-    <a class="photo-card" href="galerie.html?photo=138"><img loading="lazy" src="assets/media/quai.webp" alt=""><span>Sur les quais</span></a>
-  </div>
+  <section class="voyage-usages" aria-labelledby="titre-usages">
+    <h2 id="titre-usages">Et pour votre prochain trajet ?</h2>
+    <div class="cartes-voyage">
+      <article>
+        <figure class="image-voyage"><img loading="lazy" src="assets/media/hall-paris-nord.webp" alt="Des voyageurs traversent le hall de Paris Gare du Nord"><figcaption><a href="galerie.html?photo=179" aria-label="Crédit de la photo de Gare du Nord">Chabe01 · CC BY-SA 4.0 ↗</a></figcaption></figure>
+        <div><h3>Je peux partir à un autre moment</h3><p>Comparez les trains du matin, de l’après-midi et du soir pour voir quand la gare de départ est plus calme.</p><a href="itineraire.html?priorite=affluence">Trouver un créneau plus calme <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article>
+        <figure class="image-voyage"><img loading="lazy" src="assets/media/hall-saint-denis.webp" alt="Des voyageurs dans le hall de la gare de Saint-Denis"><figcaption><a href="galerie.html?photo=198" aria-label="Crédit de la photo de Saint-Denis">Chabe01 · CC BY-SA 4.0 ↗</a></figcaption></figure>
+        <div><h3>J’ai besoin d’un trajet accessible</h3><p>Vérifiez les conditions d’accès dans vos deux gares, les avis d’ascenseur et les services d’assistance.</p><a href="itineraire.html?besoin=mobilite">Préparer un trajet accessible <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article>
+        <figure class="image-voyage"><img loading="lazy" src="assets/media/voyageurs-paris-nord.webp" alt="Des voyageurs marchent sur un quai de Paris Gare du Nord"><figcaption><a href="galerie.html?photo=402" aria-label="Crédit de la photo de voyageurs à Paris-Nord">patrick janicek · CC BY 2.0 ↗</a></figcaption></figure>
+        <div><h3>Je découvre une gare</h3><p>Repérez le hall et les quais en photo, puis consultez la fiche de la gare avant votre premier trajet.</p><a href="gares.html">Explorer les gares <span aria-hidden="true">→</span></a></div>
+      </article>
+    </div>
+  </section>
+  <div class="voyage-bas"><a href="galerie.html">Voir la photothèque de la ligne</a><a href="indicateurs.html">Consulter les chiffres de ponctualité</a></div>
 </main>
 </body>
 </html>

@@ -122,10 +122,13 @@ function aideVoyage(profile, departure, arrival, { notices, trafficAvailable, da
   return `<section class="carte"><h3>${profile === "aucun" ? "Avis sur votre trajet" : "Accessibilité et informations voyageurs"}</h3>${profilTexte}${avisTexte}</section>`;
 }
 
-function carteTrain(train, deadline, premier, header) {
+function carteTrain(train, deadline, premier, header, afficherMarge = false) {
   const { numero, mission, departureTime, arrivalTime, duration, destination, n, total, risk, occupancy, live, cancelled } = train;
   const risqueLabel = deadline == null ? "Retard ≥ 5 min ou suppression" : "Arrivée après votre limite ou suppression";
   const heureLive = live?.from.heure_estimee;
+  const marge = afficherMarge && deadline != null
+    ? `<div>Marge prévue avant votre heure limite<strong>${Math.floor((deadline - arrivalTime) / 60)} min</strong></div>`
+    : "";
   const direction = `${mission ? echapper(mission) + " · " : ""}vers ${echapper(destination)}`;
   return `<article class="train-option" data-premier="${premier}">
     <div class="aligne"><h3>${numero ? `<a href="train.html?n=${filtre(numero)}">Train ${echapper(numero)}</a>` : "Train direct"}</h3>
@@ -135,10 +138,33 @@ function carteTrain(train, deadline, premier, header) {
     ${heureLive && !cancelled ? `<p class="petit">Départ indiqué dans le flux en direct à ${heureLocale(heureLive)}.</p>` : ""}
     <div class="result-metrics">
       <div>Durée prévue<strong>${Math.round(duration / 60)} min</strong></div>
-      <div>${risqueLabel}<strong>${risk == null ? "Échantillon insuffisant" : pct(risk * 100, 0)}</strong><span>${n} issue${n > 1 ? "s" : ""} connue${n > 1 ? "s" : ""} / ${total} jour${total > 1 ? "s" : ""} collecté${total > 1 ? "s" : ""}</span></div>
+      ${marge}
+      <div>${risqueLabel}<strong>${risk == null ? "Historique insuffisant" : pct(risk * 100, 0)}</strong>${risk == null ? "" : `<span>${n} cas documentés sur ${total} jours collectés</span>`}</div>
       <div>Validations de la gare à cette heure<strong>${occupancy == null ? "Non renseignées" : pct(occupancy)}</strong></div>
     </div>
   </article>`;
+}
+
+function comparatifMarge(trains, deadline, stationHasConstraints) {
+  if (deadline == null || stationHasConstraints) return "";
+  const disponible = trains.filter((train) => !train.cancelled)
+    .sort((a, b) => b.departureTime - a.departureTime || a.arrivalTime - b.arrivalTime);
+  if (disponible.length < 2) return "";
+  const dernier = disponible[0];
+  const precedent = disponible.find((train) => train.departureTime < dernier.departureTime);
+  if (!precedent) return "";
+  const plusTot = Math.round((dernier.departureTime - precedent.departureTime) / 60);
+  const margeEnPlus = Math.round((dernier.arrivalTime - precedent.arrivalTime) / 60);
+  const margeTexte = margeEnPlus > 0
+    ? `en partant ${plusTot} min plus tôt, vous gagnez environ ${margeEnPlus} min de marge sur l’horaire prévu.`
+    : margeEnPlus < 0
+      ? `le train précédent part ${plusTot} min plus tôt, mais son arrivée est prévue plus tard.`
+      : `les deux trains laissent à peu près la même marge sur l’horaire prévu.`;
+  return `<section class="carte comparatif-decision"><h3>Dernier train possible ou celui d’avant&nbsp;?</h3>
+    <p class="comparatif-explication"><strong>Pour arriver avant ${hhmm(deadline)},</strong> ${margeTexte}</p>
+    <div class="choix-grille">${carteTrain(dernier, deadline, false, "Dernier départ compatible", true)}
+    ${carteTrain(precedent, deadline, false, "Départ précédent", true)}</div>
+    <p class="petit comparer-suite">La marge est calculée sur les horaires prévus. La fréquence passée des retards apparaît quand l’historique est suffisant.</p></section>`;
 }
 
 function plage(label, trains, deadline, priority, stationHasConstraints) {
@@ -172,8 +198,16 @@ async function initialiserGuide() {
   const date = champ("date-trajet");
   date.min = dateParis();
   date.max = referentiel.dates.at(-1);
-  date.value = dateParis();
+  const jour = query.get("jour");
+  date.value = referentiel.dates.includes(jour) && jour >= date.min ? jour : date.min;
+  const heureLimite = query.get("avant") ?? "";
+  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(heureLimite)) champ("arrivee-heure").value = heureLimite;
+  const priorite = query.get("priorite");
+  if (Object.hasOwn(VOLUMES, priorite)) champ("priorite").value = priorite;
+  const besoin = [...form.querySelectorAll('input[name="besoin"]')].find((item) => item.value === query.get("besoin"));
+  if (besoin) besoin.checked = true;
   champ("guide-source").innerHTML = `Calendrier disponible jusqu’au ${dateLongue(date.max)} · <a href="${echapper(referentiel.source)}">Horaires théoriques IDFM</a>`;
+  if (query.get("lancer") === "1") form.requestSubmit();
 }
 
 form.addEventListener("submit", async (event) => {
@@ -229,14 +263,16 @@ form.addEventListener("submit", async (event) => {
   const premier = orderedDay.trains.find((train) => !train.cancelled);
   const plus = noTime && premier && !restrictions ? `<section class="carte"><h3>Option à retenir sur la journée</h3>
     <p class="petit">Comparaison selon ${orderedDay.criteria.join(", ")}.</p>${carteTrain(premier, deadline, true, "")}</section>` : "";
+  const comparatif = comparatifMarge(compatible, deadline, restrictions);
   const groups = noTime ? PERIODES.map(([label, start, end]) =>
     plage(label, compatible.filter((t) => t.departureTime >= start && t.departureTime < end), deadline, priority, restrictions)).join("")
     : plage("Trains dans vos horaires", compatible, deadline, priority, restrictions);
   const note = history.status === "rejected" ? '<p class="petit">L’historique est temporairement indisponible.</p>' : "";
   responseBox.innerHTML = `<div class="section-titre"><h2>${echapper(departure.nom)} → ${echapper(arrival.nom)}</h2><p class="petit">${dateLongue(day)}</p></div>
     ${note}${aideVoyage(profile, departure, arrival, { notices, trafficAvailable: traffic.status === "fulfilled", day })}
-    ${plus}${groups}${alternatives.length ? plage("Si vous pouvez décaler votre trajet (± 1 h)", alternatives, deadline, priority, restrictions) : ""}
+    ${comparatif}${plus}${comparatif ? `<details class="carte"><summary>Voir tous les trains dans vos horaires</summary>${groups}</details>` : groups}${alternatives.length ? plage("Si vous pouvez décaler votre trajet (± 1 h)", alternatives, deadline, priority, restrictions) : ""}
     ${!routes.length ? '<p class="carte">Le GTFS ne contient aucun train direct pour ces gares à cette date. <a href="https://www.transilien.com/fr/itineraires">Chercher un trajet avec correspondance</a>.</p>' : ''}`;
+  responseBox.focus();
 });
 initialiserGuide().catch(() => {
   champ("guide-source").textContent = "Impossible de charger le guide. Utilisez l’itinéraire officiel Transilien.";

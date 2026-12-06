@@ -8,13 +8,14 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#183c32">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/voyage.css">
   <script src="assets/app.js" defer></script>
   <script src="assets/itineraire.js" defer></script>
 </head>
 <body>
 <main>
   <section class="guide-intro">
-    <div><h1>Préparer mon trajet</h1><p>Comparez les trains directs de la ligne H pour un trajet précis ou sur toute la journée.</p></div>
+    <div><h1>Quel train prendre&nbsp;?</h1><p>Indiquez l’heure à laquelle vous devez arriver pour comparer la marge entre deux départs. Si votre horaire est flexible, comparez les moments de la journée.</p></div>
     <figure class="hero-media"><img src="assets/media/quai.webp" alt="Quai couvert et affichage voyageurs à L’Isle-Adam–Parmain"><a class="photo-credit" href="galerie.html?photo=138">Crédit photo</a></figure>
   </section>
   <form class="carte" id="trajet-form">
@@ -34,7 +35,7 @@
     <div class="actions"><button type="submit" id="chercher">Comparer les trains</button><a href="https://www.transilien.com/fr/itineraires" target="_blank" rel="noopener">Ouvrir l’itinéraire officiel Transilien ↗</a></div>
     <p class="petit" id="guide-source" aria-live="polite">Chargement du calendrier GTFS…</p>
   </form>
-  <section id="res" aria-live="polite" aria-label="Résultats de la recherche"></section>
+  <section id="res" tabindex="-1" aria-live="polite" aria-label="Résultats de la recherche"></section>
   <details class="carte">
     <summary>Comment les résultats sont-ils calculés ?</summary>
     <p>Les horaires planifiés viennent du GTFS d’Île-de-France Mobilités. Les estimations en direct datent du jour du voyage quand le flux est disponible. L’affluence indique la part des validations de la gare de départ à l’heure choisie, pour un type de jour comparable. Elle ne mesure pas combien de voyageurs sont à bord.</p>

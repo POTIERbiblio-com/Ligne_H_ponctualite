@@ -50,12 +50,11 @@ function compterVisite() {
 }
 
 const PAGES = [
-  ["index.html", "Tableau de bord"],
+  ["index.html", "Accueil"],
   ["itineraire.html", "Préparer mon trajet"],
   ["direct.html", "En direct"],
   ["gares.html", "Gares"],
   ["galerie.html", "Photothèque"],
-  ["qualite.html", "Analyse qualité"],
 ];
 
 function habillage() {
@@ -71,7 +70,7 @@ function habillage() {
       Ponctu'H est un projet indépendant, sans lien avec SNCF ni Île-de-France Mobilités.
       Données temps réel : Île-de-France Mobilités (plateforme PRIM) · Météo : Open-Meteo.
       Les tableaux en direct s’appuient sur les horaires et les estimations transmises par PRIM.
-      <a href="apropos.html">Méthode et sources</a> · <a href="trains.html">Fiches train</a>.
+      <a href="apropos.html">Méthode et sources</a> · <a href="trains.html">Fiches train</a> · <a href="indicateurs.html">Indicateurs de la ligne</a>.
     </div></footer>`);
   compterVisite();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
