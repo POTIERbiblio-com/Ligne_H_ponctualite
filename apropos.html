@@ -24,7 +24,7 @@
     <h2 style="margin-top:0">Comment les données sont collectées</h2>
     <ul>
       <li>Toutes les 2 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (plateforme PRIM, service « estimated-timetable », format SIRI Lite) pour la Ligne H.</li>
-      <li>Pour chaque train et chaque gare, il enregistre l’heure prévue et la dernière heure fournie par le flux, réelle ou estimée, ainsi que les arrêts signalés comme supprimés.</li>
+      <li>Pour chaque train et chaque gare, il enregistre l’heure prévue et la dernière heure fournie par le flux. Les arrivées confirmées et les suppressions explicites servent au calcul de trajet.</li>
       <li>Chaque heure, la météo (pluie, neige, vent, température) est récupérée auprès d'Open-Meteo pour Ermont - Eaubonne.</li>
       <li>Les indicateurs sont recalculés toutes les 10 minutes. La collecte a démarré le 6 décembre 2026.</li>
     </ul>
@@ -33,10 +33,10 @@
   <section class="carte">
     <h2 style="margin-top:0">Définitions</h2>
     <ul>
-      <li><strong>Retard</strong> : écart entre le dernier horaire disponible et l’heure de départ prévue en gare (heure d’arrivée au terminus). Une avance compte pour zéro dans les statistiques de trajet.</li>
+      <li><strong>Retard</strong> : écart entre l’horaire de référence et l’horaire indiqué par PRIM. Les tableaux généraux peuvent contenir des estimations. Une avance compte pour zéro dans les agrégats.</li>
       <li><strong>À l'heure</strong> : retard inférieur à 5 minutes. Un arrêt supprimé compte comme « pas à l'heure ».</li>
       <li><strong>Note de fiabilité</strong> : A si au moins 95 % des passages sont à l'heure, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous.</li>
-      <li><strong>Quel train prendre ?</strong> : la page compare les trains directs à partir des horaires collectés. Le taux à temps est provisoire, car le calcul peut utiliser des horaires estimés ou prévus.</li>
+      <li><strong>Quel train prendre ?</strong> : part des jours documentés où le train est arrivé à l’heure demandée. Le calcul utilise les arrivées confirmées et les suppressions explicites. Le conseil s’affiche à partir de dix jours comparables pour un train qui atteint le seuil choisi.</li>
       <li><strong>Cartes de contrôle</strong> : carte p (proportion de passages non ponctuels, limites à ± 3 σ ajustées à l'effectif du jour) et carte X-mR (retard moyen journalier, limites à ± 2,66 fois l'étendue mobile moyenne).</li>
     </ul>
   </section>

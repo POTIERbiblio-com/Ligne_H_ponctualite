@@ -46,7 +46,7 @@ async function charger() {
   try {
     if (!Object.keys(gares).length) (await api("gares?select=id,nom")).forEach((g) => (gares[g.id] = g.nom));
     const depuis = new Date(Date.now() - 6 * 60 * 1000).toISOString();
-    const rows = await api(`passages?maj=gte.${depuis}&select=course,numero,mission,destination,direction,gare_id,heure_prevue,heure_estimee,retard_s,statut&order=heure_prevue&limit=5000`);
+    const rows = await api(`passages?maj=gte.${depuis}&select=course,numero,mission,destination,direction,gare_id,heure_prevue,heure_estimee,retard_s,statut,maj&order=heure_prevue&limit=5000`);
     const maintenant = Date.now();
     const parCourse = {};
     rows.forEach((r) => (parCourse[r.course] ??= []).push(r));
@@ -93,7 +93,16 @@ async function charger() {
     const j = (await api(`stats_jours?jour=eq.${auj}`))[0];
     document.getElementById("k-ponct").textContent = j ? pct(j.ponctualite) : "–";
     document.getElementById("k-supp").textContent = j ? j.nb_supprime : "–";
-    document.getElementById("maj").textContent = `Dernière mise à jour : ${new Date().toLocaleTimeString("fr-FR")}. Les indicateurs du jour sont recalculés toutes les 10 minutes.`;
+    const derniereMaj = rows.reduce((instant, row) => Math.max(instant, Date.parse(row.maj) || 0), 0);
+    document.getElementById("maj").textContent = derniereMaj
+      ? `Derniers horaires reçus à ${heureLocale(derniereMaj)} (heure de Paris).`
+      : "Aucun horaire récent reçu du flux PRIM.";
+    if (!derniereMaj) {
+      document.getElementById("k-circ").textContent = "–";
+      document.getElementById("k-retard").textContent = "–";
+      document.getElementById("retour").textContent = "Données temps réel indisponibles.";
+      document.getElementById("aller").textContent = "Données temps réel indisponibles.";
+    }
   } catch (e) {
     document.getElementById("maj").textContent = "Impossible de charger les données pour le moment. Nouvel essai dans une minute.";
     console.error(e);

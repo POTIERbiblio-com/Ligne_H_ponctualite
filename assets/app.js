@@ -54,7 +54,7 @@ function habillage() {
     <footer class="site"><div>
       Ponctu'H est un projet indépendant, sans lien avec SNCF ni Île-de-France Mobilités.
       Données temps réel : Île-de-France Mobilités (plateforme PRIM) · Météo : Open-Meteo.
-      Les chiffres sont calculés à partir des passages observés depuis le 6 décembre 2026.
+      Les tableaux en direct s’appuient sur les horaires et les estimations transmises par PRIM.
       <a href="apropos.html">Méthode et sources</a>.
     </div></footer>`);
   compterVisite();
