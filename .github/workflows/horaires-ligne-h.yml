@@ -1,0 +1,47 @@
+name: Mettre à jour le calendrier de la ligne H
+
+on:
+  schedule:
+    - cron: '29 4 * * 2,5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/horaires-ligne-h.yml
+      - scripts/horaires-ligne-h.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gtfs-ligne-h
+
+jobs:
+  actualiser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger et extraire le calendrier officiel
+        run: |
+          curl --fail --location --silent --show-error --retry 2 --max-time 150 'https://www.data.gouv.fr/api/1/datasets/r/413988ed-d340-467b-8be2-7b999fcd207a' -o /tmp/idfm.zip
+          python3 scripts/horaires-ligne-h.py /tmp/idfm.zip /tmp/horaires.json.gz
+          python3 - <<'PY'
+          from datetime import date
+          import gzip, json, shutil
+          with gzip.open('/tmp/horaires.json.gz', 'rt') as file:
+              new = json.load(file)
+          with gzip.open('assets/horaires.json.gz', 'rt') as file:
+              old = json.load(file)
+          if new['dates'][-1] < max(date.today().isoformat(), old['dates'][-1]):
+              raise SystemExit('Calendrier reçu trop ancien')
+          shutil.copyfile('/tmp/horaires.json.gz', 'assets/horaires.json.gz')
+          PY
+      - name: Enregistrer le calendrier si nécessaire
+        run: |
+          git add assets/horaires.json.gz
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Actualiser les horaires théoriques de la ligne H'
+          git push
