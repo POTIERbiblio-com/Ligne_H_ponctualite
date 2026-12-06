@@ -1,8 +1,10 @@
 # Ponctu'H — la Ligne H en direct
 
-Outil d'aide à la décision pour les voyageurs de la Ligne H (Transilien) : retards en temps réel, fiabilité de chaque train, conseil « Quel train prendre ? » et analyse qualité (cartes de contrôle, Pareto).
+Ponctu’H rapproche les horaires en direct de la Ligne H et les résultats passés par train. Le comparateur aide à choisir une heure de départ quand il dispose d’assez d’arrivées confirmées.
 
-Projet personnel et indépendant de Julie Potier (BUT QLIO). Sans lien avec SNCF ni Île-de-France Mobilités.
+Projet personnel de Julie Potier (BUT QLIO), réalisé à partir de données publiques d’Île-de-France Mobilités.
+
+[Ouvrir le comparateur](https://potierbiblio-com.github.io/Ligne_H_ponctualite/itineraire.html)
 
 ## Architecture
 
@@ -14,7 +16,7 @@ Projet personnel et indépendant de Julie Potier (BUT QLIO). Sans lien avec SNCF
 | Fonction Supabase `import-opendata` | Chaque lundi : affluence, validations, accessibilité (IDFM) et régularité officielle (SNCF) |
 | Fonction Supabase `envoi-alertes` | Toutes les 2 min : notifications Web Push aux abonnés dont le train est en retard ou supprimé |
 | Vues `stats_*` (rafraîchies toutes les 10 min) | Fiches train, indicateurs journaliers, Pareto gares, tranches horaires, météo |
-| Fonction SQL `quel_train()` | Probabilité d'arriver à temps pour chaque train d'un trajet |
+| Fonction SQL `quel_train()` | Fréquence d’arrivée à temps par train, sur les jours documentés du trajet |
 | Ce dépôt (GitHub Pages) | Site statique HTML/JS, installable comme une appli (PWA) |
 
 ## Pages
@@ -26,11 +28,15 @@ Projet personnel et indépendant de Julie Potier (BUT QLIO). Sans lien avec SNCF
 - `qualite.html` : carte p, carte X-mR, Pareto, ponctualité par heure, effet de la pluie
 - `apropos.html` : méthode, définitions, sources, limites
 
-## Définitions
+## Comment lire les chiffres
 
-- À l'heure : retard < 5 min ; un arrêt supprimé compte comme non ponctuel.
-- Note : A ≥ 95 %, B ≥ 90 %, C ≥ 85 %, D ≥ 75 %, E en dessous.
+- En direct, la page affiche les derniers horaires transmis par PRIM et leur heure de mise à jour. Le flux peut fournir des estimations.
+- Les fiches train affichent la couverture, en jours. La note indicative A à E apparaît à partir de 10 jours.
+- Dans le comparateur, choisissez deux gares, une heure limite et un type de jour. Le calcul utilise un résultat par train et par jour. Il compte les arrivées confirmées et les suppressions explicites. Une arrivée estimée reste hors de l’historique utilisé pour le conseil.
+- Un conseil apparaît quand un train atteint le seuil choisi sur au moins 10 jours comparables. L’indicateur est une fréquence passée. Les journées où le flux est incomplet peuvent réduire la couverture.
 
 ## Sources
 
-Données temps réel : Île-de-France Mobilités (PRIM). Météo : Open-Meteo (CC BY 4.0).
+- [Île-de-France Mobilités – PRIM](https://prim.iledefrance-mobilites.fr/) pour les horaires et les perturbations.
+- [Open-Meteo](https://open-meteo.com/) pour les données météo.
+- [SNCF Voyageurs](https://ressources.data.sncf.com/explore/dataset/ponctualite-mensuelle-transilien/) pour l’indicateur officiel mensuel Transilien.
