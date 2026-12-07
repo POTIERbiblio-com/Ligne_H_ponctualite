@@ -37,11 +37,14 @@ const actualiserAvisAccueil = async () => {
   try {
     const avis = await lignesPaginees("perturbations?active=eq.true&order=debut.desc.nullslast,id");
     const pertinents = avis.filter((item) => !estAscenseur(item) && etatPerturbation(item) === "en cours");
-    const impact = pertinents.find((item) => /interromp|suspend|supprim|fortement perturb/i.test(item.titre ?? "")) ?? pertinents[0];
+    const incidentMajeur = pertinents.find((item) => /interromp|suspend|supprim|fortement perturb/i.test(item.titre ?? ""));
+    const impact = incidentMajeur ?? pertinents[0];
+    document.getElementById("trafic-accueil").dataset.etat = incidentMajeur ? "interruption" : impact ? "perturbe" : "calme";
     box.textContent = impact?.titre || (pertinents.length
       ? "Des avis sont en cours sur la ligne."
       : "Aucune perturbation en cours dans le flux consulté. Vérifiez vos prochains départs.");
   } catch {
+    delete document.getElementById("trafic-accueil").dataset.etat;
     box.textContent = "Consultez les prochains trains et les avis sur la ligne.";
   }
 };

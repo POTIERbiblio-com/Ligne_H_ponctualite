@@ -39,10 +39,10 @@ async function dashboardArrivees() {
       box.textContent = "Aucune arrivée confirmée et comparable aujourd’hui.";
       return;
     }
-    const bands = [["Moins de 5 min", delays.filter((value) => value < 5).length],
-      ["De 5 à moins de 10 min", delays.filter((value) => value >= 5 && value < 10).length],
-      ["10 min ou plus", delays.filter((value) => value >= 10).length]];
-    box.innerHTML = bands.map(([name, count]) => `<div class="aligne"><span>${name}</span><strong>${count}</strong></div><meter title="${name}" aria-label="${name}" min="0" max="${delays.length}" value="${count}" style="width:100%;height:13px;accent-color:var(--accent)"></meter>`).join("")
+    const bands = [["Moins de 5 min", delays.filter((value) => value < 5).length, "ponctuel"],
+      ["De 5 à moins de 10 min", delays.filter((value) => value >= 5 && value < 10).length, "retard"],
+      ["10 min ou plus", delays.filter((value) => value >= 10).length, "retard-long"]];
+    box.innerHTML = bands.map(([name, count, level]) => `<div class="aligne"><span>${name}</span><strong>${count}</strong></div><meter class="retard-mesure" data-niveau="${level}" title="${name}" aria-label="${name}" min="0" max="${delays.length}" value="${count}"></meter>`).join("")
       + `<p class="petit">${delays.length} arrivées comparables dans les données collectées.</p>`;
   } catch {
     box.textContent = "Les données d’arrivée sont temporairement indisponibles.";

@@ -36,31 +36,31 @@
         <label>Je vais à <select id="rapide-arr" name="arr" required><option value="">Choisir une gare</option></select></label>
         <label>Le <input id="rapide-jour" name="jour" type="date" required></label>
         <label>J’arrive avant <span class="facultatif">(facultatif)</span><input id="rapide-heure" name="avant" type="time"></label>
-        <button class="action-voyage" type="submit">Comparer <span aria-hidden="true">→</span></button>
+        <button class="action-voyage" type="submit">Comparer mes trains <span aria-hidden="true">→</span></button>
       </div>
       <p class="petit" id="rapide-etat">Vous ne précisez pas d’heure ? Le guide compare les créneaux de la journée.</p>
       <a class="bouton" id="rapide-secours" href="itineraire.html">Ouvrir le guide de trajet</a>
     </form>
   </section>
 
-  <section class="voyage-trafic" aria-labelledby="titre-trafic">
+  <section class="voyage-trafic" id="trafic-accueil" aria-labelledby="titre-trafic">
     <span class="signal-trafic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v8m0 4h.01"/><circle cx="12" cy="12" r="10"/></svg></span>
-    <div><h2 id="titre-trafic">Vous partez maintenant ?</h2><p id="voyage-avis" aria-live="polite">Consultez les prochains trains et les avis sur la ligne.</p></div>
-    <a class="bouton ligne" href="direct.html">Voir le trafic en direct <span aria-hidden="true">↗</span></a>
+    <div><h2 id="titre-trafic">Trafic en direct</h2><p id="voyage-avis" aria-live="polite">Consultez les prochains trains et les avis sur la ligne.</p></div>
+    <a class="bouton ligne" href="direct.html">Voir les départs et avis <span aria-hidden="true">↗</span></a>
   </section>
 
   <section class="voyage-usages" aria-labelledby="titre-usages">
     <h2 id="titre-usages">Et pour votre prochain trajet ?</h2>
     <div class="cartes-voyage">
-      <article>
+      <article class="usage-affluence">
         <figure class="image-voyage"><img loading="lazy" src="assets/media/hall-paris-nord.webp" alt="Des voyageurs traversent le hall de Paris Gare du Nord"><figcaption><a href="galerie.html?photo=179" aria-label="Crédit de la photo de Gare du Nord">Chabe01 · CC BY-SA 4.0 ↗</a></figcaption></figure>
         <div><h3>Je peux partir à un autre moment</h3><p>Comparez les trains du matin, de l’après-midi et du soir pour voir quand la gare de départ est plus calme.</p><a href="itineraire.html?priorite=affluence">Trouver un créneau plus calme <span aria-hidden="true">→</span></a></div>
       </article>
-      <article>
+      <article class="usage-accessibilite">
         <figure class="image-voyage"><img loading="lazy" src="assets/media/hall-saint-denis.webp" alt="Des voyageurs dans le hall de la gare de Saint-Denis"><figcaption><a href="galerie.html?photo=198" aria-label="Crédit de la photo de Saint-Denis">Chabe01 · CC BY-SA 4.0 ↗</a></figcaption></figure>
         <div><h3>J’ai besoin d’un trajet accessible</h3><p>Vérifiez les conditions d’accès dans vos deux gares, les avis d’ascenseur et les services d’assistance.</p><a href="itineraire.html?besoin=mobilite">Préparer un trajet accessible <span aria-hidden="true">→</span></a></div>
       </article>
-      <article>
+      <article class="usage-gares">
         <figure class="image-voyage"><img loading="lazy" src="assets/media/voyageurs-paris-nord.webp" alt="Des voyageurs marchent sur un quai de Paris Gare du Nord"><figcaption><a href="galerie.html?photo=402" aria-label="Crédit de la photo de voyageurs à Paris-Nord">patrick janicek · CC BY 2.0 ↗</a></figcaption></figure>
         <div><h3>Je découvre une gare</h3><p>Repérez le hall et les quais en photo, puis consultez la fiche de la gare avant votre premier trajet.</p><a href="gares.html">Explorer les gares <span aria-hidden="true">→</span></a></div>
       </article>

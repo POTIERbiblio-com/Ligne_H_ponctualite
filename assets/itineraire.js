@@ -127,21 +127,26 @@ function carteTrain(train, deadline, premier, header, afficherMarge = false) {
   const risqueLabel = deadline == null ? "Retard ≥ 5 min ou suppression" : "Arrivée après votre limite ou suppression";
   const heureLive = live?.from.heure_estimee;
   const marge = afficherMarge && deadline != null
-    ? `<div>Marge prévue avant votre heure limite<strong>${Math.floor((deadline - arrivalTime) / 60)} min</strong></div>`
+    ? `<div class="marge-train"><strong>${Math.floor((deadline - arrivalTime) / 60)} min</strong><span>de marge avant ${hhmm(deadline)}</span></div>`
     : "";
+  const metrics = `<div class="result-metrics">
+      <div>Durée prévue<strong>${Math.round(duration / 60)} min</strong></div>
+      <div>${risqueLabel}<strong>${risk == null ? "Historique insuffisant" : pct(risk * 100, 0)}</strong>${risk == null ? "" : `<span>${n} cas documentés sur ${total} jours collectés</span>`}</div>
+      <div>Validations de la gare à cette heure<strong>${occupancy == null ? "Non renseignées" : pct(occupancy)}</strong></div>
+    </div>`;
   const direction = `${mission ? echapper(mission) + " · " : ""}vers ${echapper(destination)}`;
-  return `<article class="train-option" data-premier="${premier}">
+  return `<article class="train-option" data-premier="${premier}" data-supprime="${cancelled}">
     <div class="aligne"><h3>${numero ? `<a href="train.html?n=${filtre(numero)}">Train ${echapper(numero)}</a>` : "Train direct"}</h3>
       <span class="badge ${cancelled ? "b-ko" : "b-neutre"}">${cancelled ? "Arrêt supprimé" : header || "Horaire théorique IDFM"}</span></div>
     <p class="petit court">${direction}</p>
-    <div class="temps-train" aria-label="Départ et arrivée prévus"><strong>${hhmm(departureTime)}</strong><span class="rail" aria-hidden="true"></span><strong>${hhmm(arrivalTime)}</strong></div>
-    ${heureLive && !cancelled ? `<p class="petit">Départ indiqué dans le flux en direct à ${heureLocale(heureLive)}.</p>` : ""}
-    <div class="result-metrics">
-      <div>Durée prévue<strong>${Math.round(duration / 60)} min</strong></div>
-      ${marge}
-      <div>${risqueLabel}<strong>${risk == null ? "Historique insuffisant" : pct(risk * 100, 0)}</strong>${risk == null ? "" : `<span>${n} cas documentés sur ${total} jours collectés</span>`}</div>
-      <div>Validations de la gare à cette heure<strong>${occupancy == null ? "Non renseignées" : pct(occupancy)}</strong></div>
+    <div class="temps-train">
+      <div><span>Départ prévu</span><strong>${hhmm(departureTime)}</strong></div>
+      <span class="rail" aria-hidden="true"></span>
+      <div><span>Arrivée prévue</span><strong>${hhmm(arrivalTime)}</strong></div>
     </div>
+    ${marge}
+    ${heureLive && !cancelled ? `<p class="petit">Départ indiqué dans le flux en direct à ${heureLocale(heureLive)}.</p>` : ""}
+    ${afficherMarge ? `<details class="train-details"><summary>Durée, affluence et historique</summary>${metrics}</details>` : metrics}
   </article>`;
 }
 
@@ -162,8 +167,8 @@ function comparatifMarge(trains, deadline, stationHasConstraints) {
       : `les deux trains laissent à peu près la même marge sur l’horaire prévu.`;
   return `<section class="carte comparatif-decision"><h3>Dernier train possible ou celui d’avant&nbsp;?</h3>
     <p class="comparatif-explication"><strong>Pour arriver avant ${hhmm(deadline)},</strong> ${margeTexte}</p>
-    <div class="choix-grille">${carteTrain(dernier, deadline, false, "Dernier départ compatible", true)}
-    ${carteTrain(precedent, deadline, false, "Départ précédent", true)}</div>
+    <div class="choix-grille">${carteTrain(dernier, deadline, margeEnPlus < 0, "Dernier départ compatible", true)}
+    ${carteTrain(precedent, deadline, margeEnPlus > 0, "Départ précédent", true)}</div>
     <p class="petit comparer-suite">La marge est calculée sur les horaires prévus. La fréquence passée des retards apparaît quand l’historique est suffisant.</p></section>`;
 }
 
