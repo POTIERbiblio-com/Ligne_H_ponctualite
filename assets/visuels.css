@@ -459,3 +459,51 @@ nav.menu a { white-space: nowrap; }
 [data-pour][hidden], label[hidden] { display: none !important; }
 input[type=checkbox], input[type=radio] { min-width: 0 !important; width: auto !important; }
 .filtre-puce { justify-content: flex-start !important; }
+
+/* ===== Habillage : bordures légères et touches de couleur (déc. 2026) ===== */
+:root { --bord: #c8d4e6; --teinte: #f3f6fc; --ombre: 0 1px 2px #14243a0d, 0 6px 18px #14243a0a; }
+body { background: linear-gradient(180deg, #eef2f9 0, var(--fond) 340px); }
+
+/* Blocs : bordure plus lisible, liseré de couleur en haut, légère ombre */
+.carte, .kpi, .bloc-carte {
+  border: 1px solid var(--bord); box-shadow: var(--ombre);
+}
+.carte { border-top: 4px solid var(--accent); }
+.carte > h2:first-child, .carte > h3:first-child {
+  padding-bottom: 8px; margin-bottom: 12px; border-bottom: 2px solid var(--accent-clair);
+}
+.bloc-carte .entete-carte { background: var(--teinte); }
+.bloc-carte .pied-carte { background: var(--teinte); }
+
+/* Indicateurs : une couleur par case, liseré à gauche et fond très pâle */
+.kpi { position: relative; border-left: 5px solid var(--accent); background: linear-gradient(90deg, #f4f7ff, #fff 60%); }
+.grille > .kpi:nth-child(4n+2) { border-left-color: #c2410c; background: linear-gradient(90deg, #fff5ee, #fff 60%); }
+.grille > .kpi:nth-child(4n+3) { border-left-color: #15803d; background: linear-gradient(90deg, #f0faf3, #fff 60%); }
+.grille > .kpi:nth-child(4n+4) { border-left-color: #7c3aed; background: linear-gradient(90deg, #f6f2ff, #fff 60%); }
+
+/* Deux colonnes côte à côte : chaque sens a sa couleur */
+.deux-col > .carte:nth-child(1) { border-top-color: #1648ae; }
+.deux-col > .carte:nth-child(2) { border-top-color: #0f766e; }
+.deux-col > .carte:nth-child(2) > h2:first-child { border-bottom-color: #d5f0ec; }
+
+/* Trains en direct : chaque train devient une petite tuile bordée, couleur selon le retard */
+.train-direct {
+  border: 1px solid var(--bord); border-left: 5px solid var(--r-inconnu, #8a94a6);
+  border-radius: 12px; padding: 10px 12px; margin-bottom: 9px; background: #fff;
+}
+.train-direct:last-child { border-bottom: 1px solid var(--bord); margin-bottom: 0; }
+.train-direct:has(.train-pin.r-ok) { border-left-color: var(--r-ok); background: linear-gradient(90deg, #f1faf4, #fff 45%); }
+.train-direct:has(.train-pin.r-moyen) { border-left-color: var(--r-moyen); background: linear-gradient(90deg, #fff7ea, #fff 45%); }
+.train-direct:has(.train-pin.r-ko) { border-left-color: var(--r-ko); background: linear-gradient(90deg, #fdf0f0, #fff 45%); }
+.train-direct:hover { box-shadow: 0 3px 10px #14243a14; }
+
+/* Titres de section hors bloc : petite barre de couleur devant */
+main > h2 { display: flex; align-items: center; gap: 10px; }
+main > h2::before { content: ""; width: 6px; height: 1.1em; border-radius: 3px; background: var(--accent); flex: none; }
+
+/* Messages vides et info trafic : encadrés */
+.carte .vide, .vide-illustre { background: var(--teinte); border: 1px dashed var(--bord); border-radius: 12px; padding: 12px 14px; }
+.carte .vide { font-style: normal; }
+/* Mon espace : réglages d'un trajet lisibles sur téléphone */
+.tf-reglages label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; white-space: nowrap; }
+.tf-reglages input[type="time"] { min-width: 0; width: 8.6em; flex: 0 0 auto; }
