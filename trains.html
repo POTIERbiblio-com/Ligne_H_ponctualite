@@ -8,7 +8,9 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d2330">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
 </head>
 <body>
 <main>
@@ -27,33 +29,45 @@
     </form>
   </section>
 
-  <section class="carte">
-    <div class="table-defile"><table>
-      <thead><tr><th>Note</th><th>Train</th><th>Départ</th><th>Trajet</th><th>Ponctualité</th><th>Retard moyen</th><th>Suppressions</th><th>Jours</th></tr></thead>
-      <tbody id="corps"><tr><td colspan="8" class="vide">Chargement…</td></tr></tbody>
-    </table></div>
-    <p class="petit">La note indicative s’affiche à partir de 10 jours. A dès 95 % de passages à moins de 5 min, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous. Une suppression compte comme non ponctuelle.</p>
-  </section>
+  <p class="petit" id="compte"></p>
+  <div class="grille-trains" id="corps"><p class="vide">Chargement…</p></div>
+  <p class="petit">La note s’affiche en couleur à partir de 10 jours mesurés (en gris avant). A dès 95 % de passages à moins de 5 min, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous. Une suppression compte comme non ponctuelle. La courbe montre la ponctualité de chaque jour mesuré (pointillé : 95 %).</p>
 </main>
 <script>
-let donnees = [];
+let donnees = [], tendances = {};
+const MAX_CARTES = 60;
+function carteTrain(d) {
+  const valeurs = (tendances[d.numero] ?? []).map((x) => Number(x.ponctualite));
+  const definitive = d.nb_jours >= 10;
+  return `<a class="carte-train" href="train.html?n=${encodeURIComponent(d.numero)}">
+    <div class="ct-haut">
+      <span class="note note-${d.note} ct-note ${definitive ? "" : "provisoire"}" title="${definitive ? "Note de fiabilité" : "Note provisoire : moins de 10 jours mesurés"}">${d.note}</span>
+      <div class="ct-id"><span class="ct-heure">${d.heure_depart ?? "–"}</span><span class="ct-num">${icone("train", 15)} ${echapper(d.numero)}${d.mission ? ` · ${echapper(d.mission)}` : ""}</span></div>
+      <div class="ct-courbe">${courbe(valeurs)}</div>
+    </div>
+    <div class="ct-trajet"><span>${echapper(d.origine ?? "?")}</span><i class="ct-trait"></i><span>${echapper(d.destination ?? "?")}</span></div>
+    <div class="ct-ponct">${jauge(d.ponctualite)}<strong>${pct(d.ponctualite, 0)}</strong> à l’heure</div>
+    <div class="ct-puces">
+      <span title="Retard moyen par arrêt">${icone("horloge", 14)} ${minSec(d.retard_moyen_s)}</span>
+      <span title="Arrêts supprimés" class="${d.suppression > 0 ? "rouge" : ""}">${icone("supprime", 14)} ${pct(d.suppression, 1)}</span>
+      <span title="Jours mesurés">${icone("calendrier", 14)} ${d.nb_jours} j</span>
+    </div>
+  </a>`;
+}
 function rendre() {
   const filtre = q.value.trim();
   let l = donnees.filter((d) => d.type_jour === tj.value && (!filtre || d.numero.includes(filtre)));
   if (tri.value === "heure") l.sort((a, b) => (a.heure_depart ?? "").localeCompare(b.heure_depart ?? ""));
   if (tri.value === "pire") l.sort((a, b) => a.ponctualite - b.ponctualite);
   if (tri.value === "retard") l.sort((a, b) => (b.retard_moyen_s ?? 0) - (a.retard_moyen_s ?? 0));
-  corps.innerHTML = l.map((d) => `<tr>
-    <td>${d.nb_jours >= 10 ? noteHtml(d.note) : "–"}</td>
-    <td><a class="num" href="train.html?n=${encodeURIComponent(d.numero)}">${echapper(d.numero)}</a><div class="mission">${echapper(d.mission ?? "")}</div></td>
-    <td>${d.heure_depart ?? "–"}</td>
-    <td>${echapper(d.origine ?? "?")} → ${echapper(d.destination ?? "?")}</td>
-    <td>${pct(d.ponctualite)}</td><td>${minSec(d.retard_moyen_s)}</td><td>${pct(d.suppression)}</td><td>${d.nb_jours}</td>
-  </tr>`).join("") || `<tr><td colspan="8" class="vide">Aucun train trouvé pour ce filtre.</td></tr>`;
+  compte.textContent = l.length ? `${l.length} train${l.length > 1 ? "s" : ""}${l.length > MAX_CARTES ? ` · ${MAX_CARTES} premiers affichés, précisez un numéro ou changez le tri` : ""}` : "";
+  corps.innerHTML = l.slice(0, MAX_CARTES).map(carteTrain).join("") || `<p class="vide">Aucun train trouvé pour ce filtre.</p>`;
 }
 document.addEventListener("DOMContentLoaded", async () => {
   tj.value = typeJourDe();
-  donnees = await api("stats_trains?select=*&limit=5000");
+  const [stats, jours] = await Promise.allSettled([api("stats_trains?select=*&limit=5000"), lignesPaginees("stats_trains_jours?select=numero,jour,ponctualite&order=numero,jour")]);
+  donnees = stats.value ?? [];
+  for (const j of jours.value ?? []) (tendances[j.numero] ??= []).push(j);
   [q, tj, tri].forEach((el) => el.addEventListener("input", rendre));
   rendre();
 });

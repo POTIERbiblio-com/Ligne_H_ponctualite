@@ -90,3 +90,87 @@
 .echelle-chaleur { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: .8rem; color: var(--doux); }
 .echelle-chaleur span { display: inline-flex; align-items: center; gap: 5px; }
 .echelle-chaleur i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+/* Repères de la carte */
+.pastille-ligne { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 5px; background: var(--c, #8a94a6); color: #fff; font: 800 11px/1 system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 3px #0004; transform: translate(-50%, -50%); white-space: nowrap; }
+.pastille-ligne.rer { border-radius: 50%; }
+.pastille-ligne.ligne-h { --c: #84653d; min-width: 26px; height: 26px; font-size: 14px; border-radius: 7px; }
+.bouton-localiser { width: 34px; height: 34px; display: grid; place-items: center; background: #fff; border: 2px solid #0003; border-radius: 6px; cursor: pointer; color: #1648ae; padding: 0; }
+.bouton-localiser:hover { background: #f1f4f8; }
+.bouton-localiser.en-cours { animation: tourne 1s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+.leaflet-control-layers-expanded { font: 13px/1.4 system-ui, sans-serif; }
+
+/* Éléments graphiques communs */
+.ico { vertical-align: -3px; flex: none; }
+.courbe .seuil { stroke: #9aa5b5; stroke-width: 1; stroke-dasharray: 3 3; }
+.courbe-vide { font-size: .78rem; color: var(--doux); font-style: italic; }
+.jauge-h { display: inline-block; width: 110px; height: 8px; border-radius: 4px; background: #e6e9ef; overflow: hidden; vertical-align: middle; }
+.jauge-h i { display: block; height: 100%; border-radius: 4px; }
+.titre-liste { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 34px 0 12px; }
+.titre-liste h2 { margin: 0; }
+
+/* Cartes des trains */
+.grille-trains { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin: 10px 0 16px; }
+.carte-train { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: var(--carte, #fff); border: 1px solid var(--trait); color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.carte-train:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #14243a14; }
+.ct-haut { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.ct-note { width: 46px !important; height: 46px !important; font-size: 1.5rem !important; border-radius: 12px !important; }
+.note.provisoire { background: #b9c1cd !important; }
+.ct-id { display: flex; flex-direction: column; line-height: 1.15; }
+.ct-heure { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ct-num { font-size: .84rem; color: var(--doux); display: inline-flex; gap: 4px; align-items: center; }
+.ct-trajet { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: .88rem; font-weight: 650; }
+.ct-trajet span:last-child { text-align: right; }
+.ct-trait { height: 4px; border-radius: 2px; background: var(--ligne-h); position: relative; min-width: 24px; }
+.ct-trait::before, .ct-trait::after { content: ""; position: absolute; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--ligne-h); box-sizing: border-box; }
+.ct-trait::before { left: -4px; } .ct-trait::after { right: -4px; }
+.ct-ponct { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+.ct-ponct .jauge-h { flex: 1; max-width: 160px; }
+.ct-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-puces span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: #f1f4f8; font-size: .8rem; font-weight: 600; color: #3b4a60; }
+.ct-puces span.rouge { background: #fde8e6; color: var(--r-ko); }
+
+/* Grille des gares */
+.grille-gares { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 12px; }
+.carte-gare-l { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--carte, #fff); border: 1px solid var(--trait); color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.carte-gare-l:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #14243a14; }
+.cg-photo { position: relative; height: 120px; background: linear-gradient(135deg, #84653d, #b48a52); }
+.cg-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cg-photo .image-absente { display: none; }
+.cg-initiales { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; font-size: 1.6rem; letter-spacing: .05em; opacity: .9; }
+.cg-alerte { position: absolute; left: 10px; top: 10px; display: inline-flex; gap: 5px; align-items: center; background: var(--r-ko); color: #fff; font-size: .76rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; box-shadow: 0 1px 4px #0004; }
+.cg-corps { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.cg-nom { font-size: 1.02rem; }
+.cg-aff { display: flex; align-items: flex-end; gap: 10px; font-size: .8rem; color: var(--doux); }
+.cg-aff span { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.cg-icones { display: flex; flex-wrap: wrap; gap: 6px; }
+.pict { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: .78rem; font-weight: 650; }
+.pict.vert { background: #e3f4ea; color: var(--r-ok); } .pict.orange { background: #fdf0dc; color: #a2610b; }
+.pict.rouge { background: #fde8e6; color: var(--r-ko); } .pict.gris { background: #eef0f3; color: #5d6b80; }
+
+/* Trains en direct */
+.train-direct { grid-template-columns: 150px 1fr auto !important; }
+.td-id { display: flex; gap: 10px; align-items: center; }
+.td-id .train-pin { width: 32px; height: 32px; color: #fff; flex: none; }
+.piste { position: relative; height: 8px; border-radius: 4px; background: #e6e9ef; margin: 12px 8px 4px; }
+.piste::before, .piste::after { content: ""; position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--ligne-h); box-sizing: border-box; }
+.piste::before { left: -7px; } .piste::after { right: -7px; }
+.piste-rempli { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.piste-rempli.r-ok { background: var(--r-ok); } .piste-rempli.r-moyen { background: var(--r-moyen); } .piste-rempli.r-ko { background: var(--r-ko); }
+.piste-train { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px #0004; z-index: 1; }
+.piste-train.r-ok { background: var(--r-ok); } .piste-train.r-moyen { background: var(--r-moyen); } .piste-train.r-ko { background: var(--r-ko); }
+.piste-noms { display: flex; justify-content: space-between; font-size: .74rem; color: var(--doux); }
+@media (max-width: 760px) { .train-direct { grid-template-columns: 1fr !important; } }
+
+/* Avis trafic illustrés */
+details.perturbation { border-left: 4px solid #c7cfdb; padding-left: 12px !important; margin: 6px 0; border-radius: 4px; }
+details.perturbation.t-alerte { border-left-color: var(--r-ko); }
+details.perturbation.t-travaux { border-left-color: #e0a100; }
+details.perturbation.t-ascenseur { border-left-color: #6b5bd2; }
+.ico-avis { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; margin-right: 6px; vertical-align: middle; }
+.ico-avis.t-alerte { background: #fde8e6; color: var(--r-ko); }
+.ico-avis.t-travaux { background: #fff3cf; color: #9a6b00; }
+.ico-avis.t-ascenseur { background: #ece9fb; color: #5544bb; }
+.ico-avis.t-info { background: #eef0f3; color: #5d6b80; }
+.trait-ctx { display: inline-block; width: 18px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #f99d1d 0 33%, #00814f 33% 66%, #cdcd00 66%); opacity: .8; }

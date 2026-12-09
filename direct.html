@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
   <script src="assets/carte.js" defer></script>
 </head>
 <body>
@@ -71,6 +72,7 @@ async function charger() {
         retard: prochain.retard_s ?? dernier.retard_s,
         progression: passes.length / actifs.length,
         suppressions: appels.length - actifs.length,
+        origine: appels[0].gare_id,
       });
     }
 
@@ -78,17 +80,26 @@ async function charger() {
     document.getElementById("k-circ").textContent = enCirculation.length;
     document.getElementById("k-retard").textContent = enRetard;
 
-    const carte = (t) => `
+    const carte = (t) => {
+      const p = Math.round(t.progression * 100);
+      const cls = (t.retard ?? 0) >= 300 ? "r-ko" : (t.retard ?? 0) >= 60 ? "r-moyen" : "r-ok";
+      return `
       <div class="train-direct">
-        <div><a class="num" href="train.html?n=${encodeURIComponent(t.numero)}">${echapper(t.numero)}</a><div class="mission">${echapper(t.mission ?? "")}</div></div>
+        <div class="td-id"><span class="train-pin ${cls}">${icone("train", 16)}</span>
+          <div><a class="num" href="train.html?n=${encodeURIComponent(t.numero)}">${echapper(t.numero)}</a><div class="mission">${echapper(t.mission ?? "")}</div></div></div>
         <div>
           <div>→ <strong>${echapper(t.destination)}</strong></div>
-          <div class="petit">Entre ${echapper(gares[t.dernier.gare_id] ?? "?")} et ${echapper(gares[t.prochain.gare_id] ?? "?")} · arrivée prévue ${heureLocale(t.prochain.heure_prevue)}</div>
-          <div class="barre-prog"><span style="width:${Math.round(t.progression * 100)}%"></span></div>
-          ${t.suppressions ? `<div class="petit" style="color:var(--ko)">${t.suppressions} arrêt(s) supprimé(s)</div>` : ""}
+          <div class="petit">Prochain arrêt : ${echapper(gares[t.prochain.gare_id] ?? "?")} à ${heureLocale(t.prochain.heure_estimee ?? t.prochain.heure_prevue)}</div>
+          <div class="piste" role="img" aria-label="Trajet effectué à ${p} %">
+            <span class="piste-rempli ${cls}" style="width:${p}%"></span>
+            <span class="piste-train ${cls}" style="left:${p}%">${icone("train", 12)}</span>
+          </div>
+          <div class="piste-noms"><span>${echapper(gares[t.origine] ?? "")}</span><span>${echapper(t.destination ?? "")}</span></div>
+          ${t.suppressions ? `<div class="petit" style="color:var(--r-ko)">${icone("supprime", 13)} ${t.suppressions} arrêt(s) supprimé(s)</div>` : ""}
         </div>
         <div class="etat">${badgeRetard(t.retard)}</div>
       </div>`;
+    };
     const tri = (a, b) => Date.parse(a.prochain.heure_prevue) - Date.parse(b.prochain.heure_prevue);
     const versParis = enCirculation.filter((t) => /Paris/.test(t.destination ?? "")).sort(tri);
     const autres = enCirculation.filter((t) => !/Paris/.test(t.destination ?? "")).sort(tri);

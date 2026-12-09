@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
   <script src="assets/carte.js" defer></script>
   <script src="assets/photos.js" defer></script>
 </head>
@@ -54,20 +55,23 @@
     </section>
   </div>
 
-  <h2>Toutes les gares</h2>
-  <section class="carte"><div class="table-defile"><table>
-    <thead><tr><th>Gare</th><th>Ponctualité des trains</th><th>Retard moyen</th><th>Validations / jour</th><th>Accessibilité</th><th>Ascenseurs en panne</th></tr></thead>
-    <tbody id="toutes"></tbody></table></div>
-    <p class="petit">Ponctualité : passages à moins de 5 min mesurés par Ponctu'H dans la gare. Validations : moyenne par jour sur le dernier trimestre publié par IDFM (les gares hors Île-de-France n'en ont pas).</p>
-  </section>
+  <div class="titre-liste">
+    <h2>Toutes les gares</h2>
+    <label>Trier par
+      <select id="tri-gares"><option value="nom">Ordre alphabétique</option><option value="ponct">Les moins ponctuelles</option><option value="frequentees">Les plus fréquentées</option><option value="ascenseurs">Ascenseurs en panne</option></select>
+    </label>
+  </div>
+  <div class="grille-gares" id="toutes"></div>
+  <p class="petit">Jauge : passages à moins de 5 min mesurés par Ponctu'H dans la gare. Histogramme : affluence de 5 h à minuit en semaine (validations IDFM, dernier trimestre publié ; non publiée hors Île-de-France). Pictogrammes : accessibilité (IDFM) et ascenseurs signalés en panne.</p>
 </main>
 
 <script>
 let G = {}, graphe = null, photosGares = [];
 document.addEventListener("DOMContentLoaded", async () => {
-  const [stationData, stats, vals, pert, photos] = await Promise.allSettled([
+  const [stationData, stats, vals, pert, photos, affSemaine] = await Promise.allSettled([
     api("gares?select=id,nom,accessible&order=nom"), api("stats_gares"), api("validations_annuelles"),
     lignesPaginees("perturbations?active=eq.true&order=id"), photoData(),
+    lignesPaginees("affluence?select=gare_nom,type_jour,tranche,part&type_jour=eq.semaine&order=gare_nom,tranche"),
   ]);
   if (stationData.status !== "fulfilled") {
     document.getElementById("gare-visuel").textContent = "Le référentiel des gares est momentanément indisponible.";
@@ -78,6 +82,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   G = { gares, stats: stats.value ?? [], vals: vals.value ?? [], traficDisponible: pert.status === "fulfilled",
     pert: (pert.value ?? []).filter((p) => etatPerturbation(p) === "en cours") };
   photosGares = photos.value ?? [];
+  G.aff = affSemaine.value ?? [];
   G.acc = Object.fromEntries(full.map((g) => [g.nom, g.accessible]));
   gare.innerHTML = gares.map((g) => `<option>${echapper(g.nom)}</option>`).join("");
   const p = new URLSearchParams(location.search).get("g");
@@ -125,11 +130,7 @@ let demandeGare = 0;
 async function afficher() {
   const demande = ++demandeGare;
   const nom = gare.value;
-  const aliases = { parisgaredunord:"parisnord" };
-  const id = nomNormalise(nom);
-  const localFavorite = { pontoise: 188, lisleadamparmain: 145 };
-  const photo = photosGares.find((item) => item[0] === localFavorite[id]) || photosGares.find((item) =>
-    item[2] === "Gares de la ligne H" && [id, aliases[id]].includes(nomNormalise(item[3])));
+  const photo = photoDeGare(nom);
   const gareVisuel = document.getElementById("gare-visuel");
   gareVisuel.innerHTML = (photo ? `<figure class="gare-image"><a href="galerie.html?photo=${photo[0]}"><img src="${echapper(miniature(photo, 960))}" data-original="${echapper(photo[8])}" alt="${echapper(photo[1])}"></a><a class="photo-credit" href="galerie.html?photo=${photo[0]}">Crédit photo</a></figure>` : "")
     + `<div class="actions" style="margin-bottom:14px"><a class="bouton" href="itineraire.html?dep=${encodeURIComponent(nom)}">Préparer un départ d’ici</a><a href="galerie.html?q=${encodeURIComponent(nom)}">Photos de la gare</a></div>`;
@@ -180,15 +181,49 @@ function src_aff_vide(vide) {
     ? "Pas de données d'affluence pour cette gare (gare hors Île-de-France ou non publiée par IDFM)."
     : "Part des validations de la journée dans chaque tranche horaire (données IDFM, dernier trimestre publié). Rouge : heures les plus chargées.";
 }
-function tableau() {
-  toutes.innerHTML = G.gares.map((g) => {
-    const s = G.stats.find((x) => x.gare === g.nom), v = G.vals.find((x) => x.gare_nom === g.nom);
-    const pannes = G.pert.filter((p) => estAscenseur(p) && touche(p, g.nom)).length;
-    return `<tr><td><a href="?g=${encodeURIComponent(g.nom)}" onclick="gare.value=this.textContent;afficher();scrollTo(0,0);return false">${echapper(g.nom)}</a></td>
-      <td>${s ? pct(s.ponctualite) : "–"}</td><td>${s ? minSec(s.retard_moyen_s) : "–"}</td><td>${v ? fmtNb(v.validations) : "–"}</td>
-      <td>${echapper(G.acc[g.nom] ?? "–")}</td><td>${!G.traficDisponible ? "–" : pannes ? `<span class="badge b-ko">${pannes}</span>` : "0 avis"}</td></tr>`;
-  }).join("");
+function photoDeGare(nom) {
+  const aliases = { parisgaredunord: "parisnord" };
+  const id = nomNormalise(nom);
+  const favorites = { pontoise: 188, lisleadamparmain: 145 };
+  return photosGares.find((item) => item[0] === favorites[id]) || photosGares.find((item) =>
+    item[2] === "Gares de la ligne H" && [id, aliases[id]].includes(nomNormalise(item[3])));
 }
+function tableau() {
+  const ordre = document.getElementById("tri-gares")?.value ?? "nom";
+  const lignes = G.gares.map((g) => {
+    const s = G.stats.find((x) => x.gare === g.nom), v = G.vals.find((x) => x.gare_nom === g.nom);
+    const pannes = G.traficDisponible ? G.pert.filter((p) => estAscenseur(p) && touche(p, g.nom)).length : null;
+    return { g, s, v, pannes };
+  });
+  if (ordre === "ponct") lignes.sort((a, b) => (a.s?.ponctualite ?? 101) - (b.s?.ponctualite ?? 101));
+  if (ordre === "frequentees") lignes.sort((a, b) => (b.v?.validations ?? -1) - (a.v?.validations ?? -1));
+  if (ordre === "ascenseurs") lignes.sort((a, b) => (b.pannes ?? 0) - (a.pannes ?? 0));
+  toutes.innerHTML = lignes.map(({ g, s, v, pannes }) => {
+    const photo = photoDeGare(g.nom);
+    const acc = G.acc[g.nom] ?? "";
+    const accClasse = /^accessible/i.test(acc) ? "vert" : /partiel/i.test(acc) ? "orange" : "gris";
+    const aff = G.aff.filter((x) => x.gare_nom === g.nom && x.type_jour === "semaine")
+      .map((x) => ({ h: parseInt(x.tranche, 10), v: Number(x.part) })).filter((x) => x.h >= 5).sort((a, b) => a.h - b.h);
+    const initiales = g.nom.replace(/^Paris /, "").split(/[\s-]+/).filter((m) => m.length > 2).slice(0, 2).map((m) => m[0]).join("").toUpperCase();
+    return `<a class="carte-gare-l" href="?g=${encodeURIComponent(g.nom)}" data-nom="${echapper(g.nom)}">
+      <div class="cg-photo"><span class="cg-initiales">${icone("gare", 26)}<b>${echapper(initiales)}</b></span>${photo ? `<img loading="lazy" src="${echapper(miniature(photo, 400))}" alt="" onerror="this.remove()">` : ""}
+        ${pannes ? `<span class="cg-alerte">${icone("ascenseur", 14)} ${pannes} en panne</span>` : ""}</div>
+      <div class="cg-corps">
+        <strong class="cg-nom">${echapper(g.nom)}</strong>
+        <div class="ct-ponct">${s ? `${jauge(s.ponctualite)}<strong>${pct(s.ponctualite, 0)}</strong> à l’heure` : `<span class="courbe-vide">ponctualité pas encore mesurée</span>`}</div>
+        <div class="cg-aff">${barres(aff)}<span>${icone("foule", 14)} ${v ? `${fmtNb(v.validations)} / jour` : "–"}</span></div>
+        <div class="cg-icones">
+          <span class="pict ${accClasse}" title="Accessibilité : ${echapper(acc || "non renseignée")}">${icone("fauteuil", 15)} ${echapper(acc ? acc.replace(/ en gare.*$/i, "") : "non renseignée")}</span>
+          ${pannes === null ? "" : `<span class="pict ${pannes ? "rouge" : "vert"}" title="Ascenseurs signalés en panne">${icone("ascenseur", 15)} ${pannes ? "panne" : "ok"}</span>`}
+        </div>
+      </div>
+    </a>`;
+  }).join("");
+  for (const a of toutes.querySelectorAll("a.carte-gare-l")) a.addEventListener("click", (e) => {
+    e.preventDefault(); gare.value = a.dataset.nom; afficher(); scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+document.addEventListener("DOMContentLoaded", () => document.getElementById("tri-gares")?.addEventListener("input", () => tableau()));
 </script>
 </body>
 </html>

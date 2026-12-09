@@ -31,9 +31,10 @@ Projet personnel de Julie Potier (BUT QLIO), réalisé à partir de données pub
 
 ## Visuels
 
-- Carte en direct (accueil, En direct) : tracé réel des voies, gares, trains positionnés entre deux gares et colorés selon leur retard, gares avec avis ou ascenseur en panne (`assets/carte.js`, Leaflet, fond CARTO/OpenStreetMap).
+- Carte en direct (accueil, En direct) : fond de plan détaillé ou satellite, autres lignes RER et Transilien pour se repérer (`trace_contexte`), bouton « Me localiser » avec la gare la plus proche, tracé réel des voies, gares, trains positionnés entre deux gares et colorés selon leur retard, gares avec avis ou ascenseur en panne (`assets/carte.js`, Leaflet, fond CARTO/OpenStreetMap).
 - Fiche gare : tableau des prochains départs et mini-carte.
 - Fiche train : frise du parcours arrêt par arrêt, avec la fiabilité de chaque arrêt et la position du jour.
+- Listes illustrées : fiches train en cartes (note, mini-trajet, jauge, courbe des derniers jours via `stats_trains_jours`), grille des gares (photo, jauge, histogramme d'affluence, pictogrammes accessibilité/ascenseur), trains en direct sur une barre de trajet, avis trafic avec pictogramme par type (`assets/icones.js`).
 - Indicateurs : carte de chaleur de la ponctualité par jour et par heure (`stats_jour_heure`).
 
 ## Comment lire les chiffres

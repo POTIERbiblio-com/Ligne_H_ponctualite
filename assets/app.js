@@ -118,8 +118,10 @@ const dateCourte = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { day: "
 function cartePerturbation(p) {
   const etat = etatPerturbation(p);
   const badge = etat === "en cours" ? (/bloqu|interromp|supprim/i.test(p.gravite + p.message) ? "b-ko" : "b-moyen") : "b-neutre";
-  return `<details class="perturbation">
-    <summary><span class="badge ${badge}">${etat}</span> <strong>${echapper(p.titre || "Information")}</strong>
+  const genre = estAscenseur(p) ? "ascenseur" : /travaux|chantier/i.test(`${p.type} ${p.titre} ${p.message}`) ? "travaux" : etat === "en cours" ? "alerte" : "info";
+  const pict = typeof icone === "function" ? `<span class="ico-avis t-${genre}">${icone(genre === "ascenseur" ? "ascenseur" : genre, 18)}</span>` : "";
+  return `<details class="perturbation t-${genre}">
+    <summary>${pict}<span class="badge ${badge}">${etat}</span> <strong>${echapper(p.titre || "Information")}</strong>
       <span class="petit">· ${echapper((p.gares ?? []).map((g) => g.replace(/ \(.*\)$/, "")).slice(0, 4).join(", "))}${(p.gares ?? []).length > 4 ? "…" : ""}</span></summary>
     <p style="white-space:pre-line">${echapper(p.message)}</p>
     <p class="petit">Du ${dateCourte(p.debut)} au ${dateCourte(p.fin)} · ${echapper(p.type)}</p>
