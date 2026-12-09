@@ -15,6 +15,7 @@
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/carte.js" defer></script>
+  <script src="assets/trajet.js" defer></script>
   <script src="assets/accueil.js" defer></script>
 </head>
 <body class="accueil-voyage">
@@ -48,6 +49,8 @@
     </form>
   </section>
 
+  <section class="mon-trajet" id="mon-trajet" aria-label="Mon trajet habituel"></section>
+
   <section class="voyage-trafic" id="trafic-accueil" aria-labelledby="titre-trafic">
     <span class="signal-trafic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v8m0 4h.01"/><circle cx="12" cy="12" r="10"/></svg></span>
     <div><h2 id="titre-trafic">Trafic en direct</h2><p id="voyage-avis" aria-live="polite">Consultez les prochains trains et les avis sur la ligne.</p></div>
@@ -79,6 +82,6 @@
   </section>
   <div class="voyage-bas"><a href="galerie.html">Voir la photothèque de la ligne</a><a href="indicateurs.html">Consulter les chiffres de ponctualité</a></div>
 </main>
-<script>document.addEventListener("DOMContentLoaded", () => creerCarteLigne("carte-accueil", { onDonnees: (d) => resumeDirect("resume-accueil", d) }));</script>
+<script>document.addEventListener("DOMContentLoaded", () => { afficherMonTrajet("mon-trajet"); creerCarteLigne("carte-accueil", { onDonnees: (d) => resumeDirect("resume-accueil", d) }); });</script>
 </body>
 </html>

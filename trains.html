@@ -24,7 +24,7 @@
         <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select>
       </label>
       <label>Trier par
-        <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Taux à l’heure croissant</option><option value="retard">Retard moyen</option></select>
+        <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Taux à l’heure croissant</option><option value="retard">Retard moyen</option><option value="risque">Risque aujourd’hui</option></select>
       </label>
     </form>
   </section>
@@ -34,7 +34,7 @@
   <p class="petit">La note s’affiche en couleur à partir de 10 jours mesurés (en gris avant). A dès 95 % de passages à moins de 5 min, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous. Une suppression compte comme non ponctuelle. La courbe montre la ponctualité de chaque jour mesuré (pointillé : 95 %).</p>
 </main>
 <script>
-let donnees = [], tendances = {};
+let donnees = [], tendances = {}, prev = {};
 const MAX_CARTES = 60;
 function carteTrain(d) {
   const valeurs = (tendances[d.numero] ?? []).map((x) => Number(x.ponctualite));
@@ -51,6 +51,7 @@ function carteTrain(d) {
       <span title="Retard moyen par arrêt">${icone("horloge", 14)} ${minSec(d.retard_moyen_s)}</span>
       <span title="Arrêts supprimés" class="${d.suppression > 0 ? "rouge" : ""}">${icone("supprime", 14)} ${pct(d.suppression, 1)}</span>
       <span title="Jours mesurés">${icone("calendrier", 14)} ${d.nb_jours} j</span>
+      ${d.type_jour === typeJourDe() ? badgeRisque(prev[d.numero]) : ""}
     </div>
   </a>`;
 }
@@ -60,12 +61,14 @@ function rendre() {
   if (tri.value === "heure") l.sort((a, b) => (a.heure_depart ?? "").localeCompare(b.heure_depart ?? ""));
   if (tri.value === "pire") l.sort((a, b) => a.ponctualite - b.ponctualite);
   if (tri.value === "retard") l.sort((a, b) => (b.retard_moyen_s ?? 0) - (a.retard_moyen_s ?? 0));
+  if (tri.value === "risque") l.sort((a, b) => (prev[b.numero]?.niveau === "inconnu" ? -1 : prev[b.numero]?.risque ?? -1) - (prev[a.numero]?.niveau === "inconnu" ? -1 : prev[a.numero]?.risque ?? -1));
   compte.textContent = l.length ? `${l.length} train${l.length > 1 ? "s" : ""}${l.length > MAX_CARTES ? ` · ${MAX_CARTES} premiers affichés, précisez un numéro ou changez le tri` : ""}` : "";
   corps.innerHTML = l.slice(0, MAX_CARTES).map(carteTrain).join("") || `<p class="vide">Aucun train trouvé pour ce filtre.</p>`;
 }
 document.addEventListener("DOMContentLoaded", async () => {
   tj.value = typeJourDe();
-  const [stats, jours] = await Promise.allSettled([api("stats_trains?select=*&limit=5000"), lignesPaginees("stats_trains_jours?select=numero,jour,ponctualite&order=numero,jour")]);
+  const [stats, jours, pr] = await Promise.allSettled([api("stats_trains?select=*&limit=5000"), lignesPaginees("stats_trains_jours?select=numero,jour,ponctualite&order=numero,jour"), previsions()]);
+  prev = pr.value ?? {};
   donnees = stats.value ?? [];
   for (const j of jours.value ?? []) (tendances[j.numero] ??= []).push(j);
   [q, tj, tri].forEach((el) => el.addEventListener("input", rendre));

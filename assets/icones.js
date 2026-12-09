@@ -47,3 +47,33 @@ function jauge(p) {
   const c = p >= 95 ? "var(--r-ok)" : p >= 85 ? "var(--r-moyen)" : "var(--r-ko)";
   return `<span class="jauge-h" role="img" aria-label="${pct(p, 0)} à l'heure"><i style="width:${Math.max(3, Math.min(100, p ?? 0))}%;background:${c}"></i></span>`;
 }
+
+// Prévision du jour : pastille de risque de retard
+const NIVEAUX_RISQUE = {
+  faible: ["r-ok", "Risque faible"], moyen: ["r-moyen", "Risque moyen"], "élevé": ["r-ko", "Risque élevé"], inconnu: ["r-inconnu", "Pas assez de jours"],
+};
+function badgeRisque(p, court = false) {
+  if (!p) return "";
+  const [cls, lib] = NIVEAUX_RISQUE[p.niveau] ?? NIVEAUX_RISQUE.inconnu;
+  const detail = (p.raisons ?? []).join(" · ");
+  return `<span class="risque ${cls}" title="${echapper(`Prévision du jour : ${lib.toLowerCase()}. ${detail}`)}">${icone(p.niveau === "élevé" ? "alerte" : "horloge", 13)} ${court ? lib.replace("Risque ", "") : lib}${p.niveau !== "inconnu" && !court ? ` · ${p.risque} %` : ""}</span>`;
+}
+async function previsions(numeros) {
+  try {
+    const l = await rpc("prevision_jour", numeros ? { p_numeros: numeros } : {});
+    return Object.fromEntries((l ?? []).map((p) => [p.numero, p]));
+  } catch { return {}; }
+}
+
+// Couleurs d'identification des autres lignes (Plan B, pastilles)
+const COULEURS_LIGNES = {
+  "RER A": "#e3051c", "RER B": "#5291ce", "RER C": "#ffbe00", "RER D": "#00814f", "RER E": "#c04191",
+  "Ligne J": "#cec73d", "Ligne K": "#9b9842", "Ligne L": "#c4a4cc", "Ligne N": "#00a092", "Ligne P": "#f58f53", "Ligne R": "#f49fb3", "Ligne U": "#b90845",
+};
+function pastilleLigne(nom) {
+  const mode = nom.split(" ")[0];
+  const code = nom.replace(/^(RER|Ligne|Métro|Tram) /, "");
+  const c = COULEURS_LIGNES[nom] ?? (mode === "Métro" ? "#4a5a72" : mode === "Tram" ? "#6c4bb4" : "#8a94a6");
+  const forme = mode === "RER" ? "rond" : mode === "Métro" ? "rond" : "";
+  return `<span class="pastille-mini ${forme}" style="--c:${c}" title="${echapper(nom)}">${mode === "Métro" ? "M" : ""}${echapper(code)}</span>`;
+}

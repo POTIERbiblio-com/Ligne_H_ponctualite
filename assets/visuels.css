@@ -174,3 +174,94 @@ details.perturbation.t-ascenseur { border-left-color: #6b5bd2; }
 .ico-avis.t-ascenseur { background: #ece9fb; color: #5544bb; }
 .ico-avis.t-info { background: #eef0f3; color: #5d6b80; }
 .trait-ctx { display: inline-block; width: 18px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #f99d1d 0 33%, #00814f 33% 66%, #cdcd00 66%); opacity: .8; }
+
+/* Prévision du jour */
+.risque { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.risque.r-ok { background: #e3f4ea; color: var(--r-ok); } .risque.r-moyen { background: #fdf0dc; color: #a2610b; }
+.risque.r-ko { background: #fde8e6; color: var(--r-ko); } .risque.r-inconnu { background: #eef0f3; color: #5d6b80; }
+.pastille-mini { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 5px; background: var(--c); color: #fff; font: 800 11.5px/1 system-ui, sans-serif; text-shadow: 0 0 2px #0005; }
+.pastille-mini.rond { border-radius: 999px; }
+
+/* Mon trajet */
+.mon-trajet { background: var(--carte, #fff); border: 1px solid var(--trait); border-radius: 22px; padding: 18px 20px; margin: 18px 0; box-shadow: 0 6px 20px #14243a0d; }
+.mon-trajet h2 { margin: 0; font-size: 1.25rem; }
+.mon-trajet h3 { margin: 0 0 8px; font-size: .95rem; display: flex; gap: 6px; align-items: center; color: #3b4a60; }
+.mt-entete { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-bottom: 12px; }
+.mt-entete p { margin: 2px 0 0; color: var(--doux); }
+.mt-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #84653d; color: #fff; }
+.mt-trajet { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--texte) !important; }
+.mt-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.bouton-lien { background: #f1f4f8; border: 0; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: .85rem; font-weight: 650; color: var(--accent); cursor: pointer; }
+.bouton-lien:hover { background: #e4e9f1; }
+button.bouton { border: 0; cursor: pointer; font: inherit; font-weight: 730; }
+.mt-grille { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+.mt-train { display: grid; grid-template-columns: auto auto auto 1fr; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 12px; color: inherit; text-decoration: none; border: 1px solid var(--trait); margin-bottom: 6px; }
+.mt-train:hover { background: #f7f9fc; }
+.mt-train.supprime { opacity: .7; background: #fff6f5; }
+.mt-heures { display: flex; flex-direction: column; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mt-heures b { font-size: 1.15rem; }
+.mt-heures s, .mt-heures small { font-size: .72rem; color: var(--doux); }
+.mt-fleche { color: var(--doux); }
+.mt-etat { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.mt-conseil { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.mt-gros { font-size: 2rem; font-weight: 850; color: var(--r-ok); font-variant-numeric: tabular-nums; }
+.mt-liens { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); }
+.mt-liens a { display: inline-flex; gap: 6px; align-items: center; padding: 7px 12px; border-radius: 999px; background: #f1f4f8; font-weight: 650; font-size: .86rem; text-decoration: none; }
+.mt-planb { display: flex; gap: 10px; align-items: center; padding: 11px 14px; border-radius: 14px; background: #fde8e6; color: #8f2318; text-decoration: none; margin-bottom: 12px; font-size: .92rem; }
+.form-trajet { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.form-trajet label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 650; color: var(--doux); }
+.form-trajet select, .form-trajet input { font: inherit; padding: 9px 10px; border: 1px solid #cfd6e0; border-radius: 10px; min-width: 180px; background: #fff; color: var(--texte); }
+.erreur-form { color: var(--r-ko); font-weight: 650; width: 100%; margin: 0; }
+@media (max-width: 760px) {
+  .mt-grille { grid-template-columns: 1fr; }
+  .mt-entete { grid-template-columns: auto 1fr; } .mt-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .mt-train { grid-template-columns: auto auto auto; } .mt-etat { grid-column: 1 / -1; justify-content: flex-start; }
+  .form-trajet select, .form-trajet input { min-width: 0; width: 100%; } .form-trajet label { width: 100%; }
+}
+.prevision-jour { margin-top: 16px; }
+.pj-tete { display: flex; gap: 12px; align-items: center; }
+.pj-tete h2 { margin: 0; font-size: 1.1rem; }
+.pj-tete p { margin: 4px 0 0; }
+.prevision-jour ul { margin: 10px 0 6px; padding-left: 22px; }
+
+/* Plan B */
+.etat-bandeau { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 18px; margin: 0 0 14px; }
+.etat-bandeau div { display: flex; flex-direction: column; }
+.etat-bandeau strong { font-size: 1.08rem; }
+.etat-bandeau span { color: inherit; opacity: .85; font-size: .9rem; }
+.etat-bandeau.ok { background: #e3f4ea; color: #145c33; }
+.etat-bandeau.ko { background: #fde8e6; color: #8f2318; }
+.bus-remplacement { border-left: 5px solid #e0a100; }
+.bus-avis { padding: 8px 0; border-top: 1px solid var(--trait); }
+.bus-avis p { margin: 4px 0 0; }
+.planb-vue { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.planb-vue .bloc-carte { margin: 0; }
+.alt-gare { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--trait); }
+.alt-gare.utile { background: linear-gradient(90deg, #e3f4ea, transparent 70%); border-radius: 10px; padding-left: 8px; }
+.alt-dist { display: flex; flex-direction: column; text-align: center; line-height: 1.15; }
+.alt-dist b { font-size: 1.05rem; } .alt-dist small { color: var(--doux); font-size: .74rem; }
+.alt-lignes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.alt-utile { margin-top: 5px; font-size: .82rem; font-weight: 650; color: var(--r-ok); display: flex; gap: 5px; align-items: center; }
+.conseils-planb li { margin: 6px 0; }
+@media (max-width: 860px) { .planb-vue { grid-template-columns: 1fr; } }
+
+/* Mon bilan */
+.bilan-kpis { margin-bottom: 18px; }
+.kpi.grand { background: #14243a; color: #fff; }
+.kpi.grand .val { color: #ffd35c; font-size: 2.4rem; }
+.kpi.grand .lib { color: #b8c4d8; }
+.bilan-jour { display: grid; grid-template-columns: 110px 190px 1fr 150px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--trait); font-size: .9rem; }
+.bj-date { font-weight: 700; }
+.bj-train { color: var(--doux); font-variant-numeric: tabular-nums; }
+.bj-barre { height: 12px; background: #eef0f3; border-radius: 6px; overflow: hidden; }
+.bj-barre i { display: block; height: 100%; border-radius: 6px; }
+.bj-barre i.r-ok { background: var(--r-ok); } .bj-barre i.r-moyen { background: var(--r-moyen); } .bj-barre i.r-ko { background: var(--r-ko); }
+.bj-barre i.r-inconnu { background: repeating-linear-gradient(45deg, #d5dae2 0 6px, #eef0f3 6px 12px); }
+.bj-val { font-weight: 750; text-align: right; }
+.bj-val.r-ok { color: var(--r-ok); } .bj-val.r-moyen { color: #a2610b; } .bj-val.r-ko { color: var(--r-ko); } .bj-val.r-inconnu { color: var(--doux); font-weight: 500; }
+.apercu-bilan { width: min(360px, 100%); border-radius: 16px; margin: 14px 0; box-shadow: 0 8px 24px #14243a33; display: block; }
+.partage-bilan .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) { .bilan-jour { grid-template-columns: 1fr auto; } .bj-train { grid-column: 1 / -1; order: 3; } .bj-barre { grid-column: 1 / -1; order: 4; } }
+label.bouton-lien { display: inline-flex; align-items: center; gap: 6px; flex-direction: row; }
+label.bouton-lien input { margin: 0; }
+select.bouton-lien { appearance: auto; }

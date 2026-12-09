@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan B : si la Ligne H est perturbée — Ponctu'H</title>
+  <meta name="description" content="Ligne H perturbée ? Les autres lignes RER, Transilien, métro et tram à pied de votre gare, les bus de remplacement annoncés et l'état de la ligne.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
+  <script src="assets/carte.js" defer></script>
+  <script src="assets/trajet.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Plan B</h1>
+  <p class="chapo">La Ligne H est coupée ou très en retard ? Voici l’état de la ligne, les bus de remplacement annoncés et les autres lignes que vous pouvez rejoindre à pied depuis votre gare.</p>
+
+  <section class="carte">
+    <form class="ligne" onsubmit="return false">
+      <label>Je suis à <select id="gare"></select></label>
+      <label>Je vais vers <small>(facultatif)</small> <select id="vers"><option value="">—</option></select></label>
+    </form>
+  </section>
+
+  <section class="etat-ligne" id="etat" aria-live="polite"><p class="vide">Chargement de l’état de la ligne…</p></section>
+  <div id="bus"></div>
+
+  <div class="planb-vue">
+    <section class="carte">
+      <h2 style="margin-top:0">Autres lignes à pied</h2>
+      <div id="alternatives"><p class="vide">Chargement…</p></div>
+      <p class="petit">Distances à vol d’oiseau ; temps de marche estimé à 4,5 km/h avec un détour de 25 %. Vérifiez que ces lignes circulent normalement avant de partir.</p>
+    </section>
+    <section class="bloc-carte"><div id="carte-planb" class="carte-ligne" role="region" aria-label="Carte des lignes autour de la gare"></div>
+      <div class="pied-carte">Points colorés : gares des autres lignes à moins de 4 km. Cercle : 1 km autour de votre gare.</div></section>
+  </div>
+
+  <section class="carte">
+    <h2 style="margin-top:0">Avant de partir</h2>
+    <ul class="conseils-planb">
+      <li>Consultez l’<a href="direct.html">état en direct</a> : la ligne reprend parfois avant la fin annoncée.</li>
+      <li>Pour un trajet complet avec bus et correspondances, utilisez le calculateur d’itinéraire officiel d’<a href="https://www.iledefrance-mobilites.fr" rel="noopener" target="_blank">Île-de-France Mobilités</a>.</li>
+      <li>Enregistrez votre trajet sur l’<a href="index.html">accueil</a> : Ponctu’H vous signalera la perturbation dès votre prochaine visite.</li>
+    </ul>
+  </section>
+</main>
+<script>
+const KM_MAX = 4;
+let gares = [], contexte = [], avis = [], vue = null, couche = null;
+const distanceKm = (a, b) => { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLon = (b.lon - a.lon) * Math.PI / 180;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const marche = (km) => Math.max(1, Math.round(km * 1.25 / 4.5 * 60));
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const [g, c, a] = await Promise.allSettled([api("gares?select=id,nom,lat,lon&order=nom"), lignesPaginees("gares_contexte?select=nom,ligne,mode,lat,lon&order=id"), lignesPaginees("perturbations?active=eq.true&order=id")]);
+  gares = (g.value ?? []).filter((x) => x.lat);
+  contexte = c.value ?? [];
+  avis = (a.value ?? []).filter((p) => etatPerturbation(p) !== "terminé" && !estAscenseur(p));
+  const fav = lireTrajet();
+  const opts = gares.map((x) => `<option>${echapper(x.nom)}</option>`).join("");
+  gare.innerHTML = opts; vers.innerHTML += opts;
+  const demande = new URLSearchParams(location.search).get("g");
+  gare.value = gares.some((x) => x.nom === demande) ? demande : fav?.dep.nom ?? "Paris Gare du Nord";
+  if (fav && fav.dep.nom === gare.value) vers.value = fav.arr.nom;
+  [gare, vers].forEach((el) => el.addEventListener("input", afficher));
+  afficherEtat();
+  vue = await creerCarteLigne("carte-planb", { gare: gare.value, zoom: 13, legende: false, trains: true });
+  afficher();
+});
+
+function afficherEtat() {
+  const enCours = avis.filter((p) => etatPerturbation(p) === "en cours" && !/information/i.test(p.gravite ?? ""));
+  const aVenir = avis.filter((p) => etatPerturbation(p) === "à venir" && Date.parse(p.debut) < Date.now() + 7 * 86400000);
+  etat.innerHTML = (enCours.length
+    ? `<div class="etat-bandeau ko">${icone("alerte", 26)}<div><strong>${enCours.length} perturbation${enCours.length > 1 ? "s" : ""} en cours sur la Ligne H</strong><span>Détail ci-dessous. Les solutions de repli sont plus bas.</span></div></div>`
+    : `<div class="etat-bandeau ok">${icone("ok", 26)}<div><strong>Aucune perturbation majeure annoncée en ce moment</strong><span>Vérifiez les retards en direct avant de partir.</span></div></div>`)
+    + (enCours.length ? `<div class="carte">${enCours.map(cartePerturbation).join("")}</div>` : "")
+    + (aVenir.length ? `<div class="carte"><h3 style="margin-top:0">${icone("travaux", 18)} Dans les 7 prochains jours</h3>${aVenir.map(cartePerturbation).join("")}</div>` : "");
+  const bus = avis.filter((p) => /\b(bus|autocars?|cars? de substitution|substitution)\b/i.test(`${p.titre} ${p.message}`));
+  document.getElementById("bus").innerHTML = bus.length ? `<section class="carte bus-remplacement"><h2 style="margin-top:0">${icone("info", 20)} Bus de remplacement annoncés</h2>
+    ${bus.map((p) => `<div class="bus-avis"><strong>${echapper(p.titre || "Bus de remplacement")}</strong> <span class="petit">· ${etatPerturbation(p)} · du ${dateCourte(p.debut)} au ${dateCourte(p.fin)}</span>
+      <p>${echapper((p.message.match(/[^.\n]*\b(bus|autocars?|substitution)\b[^.\n]*[.\n]?/gi) ?? [p.message]).slice(0, 3).join(" ").trim())}</p></div>`).join("")}</section>` : "";
+}
+
+function afficher() {
+  const ici = gares.find((x) => x.nom === gare.value);
+  const dest = gares.find((x) => x.nom === vers.value);
+  if (!ici) return;
+  history.replaceState(null, "", `?g=${encodeURIComponent(ici.nom)}`);
+  // Regroupement par gare (même nom) des lignes proches
+  const parGare = {};
+  for (const s of contexte) {
+    const d = distanceKm(ici, s);
+    if (d > KM_MAX) continue;
+    const k = s.nom;
+    (parGare[k] ??= { nom: s.nom, lat: s.lat, lon: s.lon, d, lignes: new Set() }).lignes.add(s.ligne);
+    parGare[k].d = Math.min(parGare[k].d, d);
+  }
+  // Lignes qui passent aussi près de la destination
+  const versDest = new Set(dest ? contexte.filter((s) => distanceKm(dest, s) < 1.5).map((s) => s.ligne) : []);
+  const liste = Object.values(parGare).sort((a, b) => a.d - b.d).slice(0, 10);
+  alternatives.innerHTML = liste.length ? liste.map((s) => {
+    const lignes = [...s.lignes].sort();
+    const utiles = lignes.filter((l) => versDest.has(l));
+    const meme = s.d < 0.3;
+    return `<div class="alt-gare ${utiles.length ? "utile" : ""}">
+      <div class="alt-dist"><b>${meme ? "Sur place" : `${marche(s.d)} min`}</b><small>${meme ? "même gare" : `${s.d.toFixed(1).replace(".", ",")} km`}</small></div>
+      <div><strong>${echapper(s.nom)}</strong><div class="alt-lignes">${lignes.map(pastilleLigne).join("")}</div>
+        ${utiles.length ? `<div class="alt-utile">${icone("ok", 14)} ${utiles.join(", ")} passe${utiles.length > 1 ? "nt" : ""} aussi près de ${echapper(dest.nom)}</div>` : ""}</div>
+    </div>`;
+  }).join("") : `<p class="vide">Aucune autre ligne ferrée à moins de ${KM_MAX} km. Les bus du réseau local restent la meilleure option : consultez le calculateur IDFM.</p>`;
+
+  if (vue) {
+    vue.centrerSur(ici.nom, 13);
+    if (couche) vue.carte.removeLayer(couche);
+    couche = L.layerGroup().addTo(vue.carte);
+    L.circle([ici.lat, ici.lon], { radius: 1000, color: "#84653d", weight: 1, dashArray: "4 4", fillOpacity: 0.04, interactive: false }).addTo(couche);
+    for (const s of liste) {
+      const premiere = [...s.lignes].sort()[0];
+      L.circleMarker([s.lat, s.lon], { radius: 7, color: "#fff", weight: 2, fillColor: COULEURS_LIGNES[premiere] ?? "#4a5a72", fillOpacity: 1 })
+        .bindTooltip(`<strong>${echapper(s.nom)}</strong><br>${[...s.lignes].sort().join(", ")}<br>${marche(s.d)} min à pied`, { className: "etiquette-gare" }).addTo(couche);
+    }
+    if (liste.length) vue.carte.fitBounds(L.latLngBounds([[ici.lat, ici.lon], ...liste.map((s) => [s.lat, s.lon])]), { padding: [30, 30], maxZoom: 14 });
+  }
+}
+</script>
+</body>
+</html>

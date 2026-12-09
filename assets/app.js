@@ -54,6 +54,8 @@ const PAGES = [
   ["itineraire.html", "Préparer mon trajet"],
   ["direct.html", "En direct"],
   ["gares.html", "Gares"],
+  ["planb.html", "Plan B"],
+  ["bilan.html", "Mon bilan"],
   ["galerie.html", "Photothèque"],
 ];
 

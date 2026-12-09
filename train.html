@@ -19,6 +19,7 @@
   <p class="chapo" id="sous"></p>
   <p class="petit">La fiche utilise les derniers horaires fournis par PRIM, réels ou estimés. Le nombre de jours indique la couverture de chaque statistique.</p>
   <div class="grille" id="kpis"></div>
+  <section class="carte prevision-jour" id="prevision" hidden></section>
 
   <section class="carte" id="bloc-alerte" style="margin-top:18px">
     <h2 style="margin-top:0">Être prévenu sur mon téléphone</h2>
@@ -118,6 +119,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.title = `Train ${n} — Ponctu'H`;
   titre.textContent = `Train ${n}`;
   initAlerte(n);
+  previsions([n]).then((p) => {
+    const x = p[n], box = document.getElementById("prevision");
+    if (!x) return;
+    box.hidden = false;
+    box.innerHTML = `<div class="pj-tete">${icone(x.niveau === "élevé" ? "alerte" : "horloge", 22)}<div><h2>Prévision pour aujourd’hui</h2>
+      <p>${badgeRisque(x)}${x.heure_depart ? ` · départ habituel ${x.heure_depart}` : ""}</p></div></div>
+      <ul>${(x.raisons ?? []).map((r) => `<li>${echapper(r)}</li>`).join("")}</ul>
+      <p class="petit">Estimation à partir des jours déjà mesurés, de la météo prévue et des avis trafic. Ce n’est pas une garantie.</p>`;
+  });
   const nq = encodeURIComponent(n);
   const [stats, parGare, passages] = await Promise.all([
     api(`stats_trains?numero=eq.${nq}`),

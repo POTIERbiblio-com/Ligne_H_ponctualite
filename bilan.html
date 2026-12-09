@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mon bilan voyageur — Ponctu'H</title>
+  <meta name="description" content="Combien de minutes la Ligne H vous a-t-elle fait perdre ? Le bilan jour par jour de votre trajet habituel, avec une image à partager.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
+  <script src="assets/trajet.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Mon bilan voyageur</h1>
+  <p class="chapo">Chaque jour, Ponctu’H regarde le dernier train qui devait vous faire arriver à l’heure, et mesure ce qu’il s’est vraiment passé : retard à l’arrivée, ou attente du train suivant s’il a été supprimé.</p>
+
+  <section class="mon-trajet" id="reglage"></section>
+  <div id="contenu"></div>
+</main>
+<script>
+let graphe = null;
+const minutes = (s) => Math.round((s ?? 0) / 60);
+const enMinutes = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+
+document.addEventListener("DOMContentLoaded", demarrer);
+async function demarrer() {
+  const t = lireTrajet();
+  const reglage = document.getElementById("reglage");
+  if (!t || !t.heure) {
+    reglage.innerHTML = `<div class="mt-entete"><span class="mt-ico">${icone("calendrier", 22)}</span><div><h2>Votre trajet habituel</h2>
+      <p>Indiquez votre trajet et l’heure à laquelle vous devez arriver pour calculer votre bilan.</p></div></div><div id="form-bilan"></div>`;
+    formulaireTrajet(document.getElementById("form-bilan"), await listeGares().catch(() => []), t, demarrer);
+    if (t && !t.heure) document.getElementById("form-bilan").insertAdjacentHTML("afterbegin", `<p class="erreur-form" role="alert">Ajoutez l’heure à laquelle vous devez arriver, puis enregistrez.</p>`);
+    document.getElementById("contenu").innerHTML = "";
+    return;
+  }
+  reglage.innerHTML = `<div class="mt-entete"><span class="mt-ico">${icone("calendrier", 22)}</span>
+    <div><h2>${echapper(t.dep.nom)} ${icone("fleche", 16)} ${echapper(t.arr.nom)}</h2><p>Arrivée voulue avant <strong>${t.heure}</strong></p></div>
+    <div class="mt-actions"><select id="periode" class="bouton-lien"><option value="7">7 derniers jours</option><option value="14" selected>14 derniers jours</option><option value="30">30 derniers jours</option></select>
+      <label class="bouton-lien"><input type="checkbox" id="semaine" checked> Lundi – vendredi</label>
+      <a class="bouton-lien" href="index.html#mon-trajet">Modifier le trajet</a></div></div>`;
+  periode.addEventListener("input", charger); semaine.addEventListener("input", charger);
+  charger();
+}
+
+async function charger() {
+  const t = lireTrajet(), box = document.getElementById("contenu");
+  box.innerHTML = `<p class="vide">Calcul du bilan…</p>`;
+  let jours;
+  try { jours = await rpc("bilan_trajet", { p_depart: t.dep.id, p_arrivee: t.arr.id, p_heure: t.heure, p_jours: Number(periode.value) }); }
+  catch { box.innerHTML = `<p class="carte alerte">Le bilan n’a pas pu être calculé. Réessayez dans un instant.</p>`; return; }
+  if (semaine.checked) jours = jours.filter((j) => { const d = new Date(j.jour + "T12:00:00").getDay(); return d >= 1 && d <= 5; });
+  if (!jours.length) {
+    box.innerHTML = `<div class="carte alerte">Aucun jour mesuré pour ce trajet sur la période. Ponctu’H ne connaît que les trains directs, mesurés depuis le 6 décembre 2026. Essayez une autre heure ou une période plus longue.</div>`;
+    return;
+  }
+  const objectif = enMinutes(t.heure);
+  const lignes = jours.map((j) => {
+    const perdu = j.perdu_s;
+    const arriveeReelle = perdu == null ? null : enMinutes(j.arrivee) + perdu / 60;
+    return { ...j, perdu, aLHeure: perdu != null && arriveeReelle <= objectif, inconnu: perdu == null };
+  });
+  const connus = lignes.filter((l) => !l.inconnu);
+  const total = connus.reduce((a, l) => a + (l.perdu ?? 0), 0);
+  const ok = lignes.filter((l) => l.aLHeure).length;
+  const pire = connus.reduce((a, l) => (l.perdu > (a?.perdu ?? -1) ? l : a), null);
+  const supp = lignes.filter((l) => l.supprime).length;
+  const libJour = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+
+  box.innerHTML = `
+    <div class="grille bilan-kpis">
+      <div class="kpi grand"><div class="val">${minutes(total)} min</div><div class="lib">perdues au total sur ${lignes.length} jour${lignes.length > 1 ? "s" : ""}</div></div>
+      <div class="kpi"><div class="val" style="color:${ok === lignes.length ? "var(--r-ok)" : "inherit"}">${ok} / ${lignes.length}</div><div class="lib">jours arrivé avant ${t.heure}</div></div>
+      <div class="kpi"><div class="val">${pire && pire.perdu > 0 ? `${minutes(pire.perdu)} min` : "0 min"}</div><div class="lib">pire jour${pire && pire.perdu > 0 ? ` (${libJour(pire.jour)})` : ""}</div></div>
+      <div class="kpi"><div class="val" style="color:${supp ? "var(--r-ko)" : "inherit"}">${supp}</div><div class="lib">train${supp > 1 ? "s" : ""} supprimé${supp > 1 ? "s" : ""}</div></div>
+    </div>
+    <section class="carte"><h2 style="margin-top:0">Minutes perdues, jour par jour</h2><div class="graphe" style="height:280px"><canvas id="g-bilan" role="img" aria-label="Minutes perdues par jour"></canvas></div></section>
+    <section class="carte"><h2 style="margin-top:0">Le détail</h2>
+      <div class="bilan-liste">${lignes.map((l) => {
+        const m = minutes(l.perdu), w = Math.min(100, (m / Math.max(10, minutes(pire?.perdu ?? 0))) * 100);
+        const cls = l.inconnu ? "r-inconnu" : l.supprime || m >= 5 ? "r-ko" : m >= 1 ? "r-moyen" : "r-ok";
+        return `<div class="bilan-jour"><span class="bj-date">${libJour(l.jour)}</span>
+          <span class="bj-train"><a href="train.html?n=${encodeURIComponent(l.numero)}">${echapper(l.numero)}</a> · ${l.depart} → ${l.arrivee}</span>
+          <span class="bj-barre"><i class="${cls}" style="width:${l.inconnu ? 100 : Math.max(2, w)}%"></i></span>
+          <span class="bj-val ${cls}">${l.inconnu ? "train suivant inconnu" : l.supprime ? `supprimé · +${m} min` : m ? `+${m} min` : "à l’heure"}</span></div>`;
+      }).join("")}</div>
+      <p class="petit">« Perdu » : retard à l’arrivée du train choisi ; s’il est supprimé, temps jusqu’à l’arrivée réelle du train direct suivant.</p>
+    </section>
+    <section class="carte partage-bilan"><h2 style="margin-top:0">${icone("info", 20)} Partager mon bilan</h2>
+      <p>Créez une image de votre bilan pour la partager ou la garder.</p>
+      <button class="bouton" type="button" id="creer-image">Créer l’image</button>
+      <div id="apercu"></div>
+    </section>`;
+
+  if (graphe) graphe.destroy();
+  graphe = new Chart(document.getElementById("g-bilan"), { type: "bar",
+    data: { labels: lignes.map((l) => libJour(l.jour)), datasets: [{ label: "Minutes perdues", data: lignes.map((l) => l.inconnu ? null : minutes(l.perdu)),
+      backgroundColor: lignes.map((l) => l.supprime || minutes(l.perdu) >= 5 ? "#c0392b" : minutes(l.perdu) >= 1 ? "#d98a1a" : "#1f8a4c"), borderRadius: 6, minBarLength: 3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: "minutes" }, ticks: { precision: 0 } } } } });
+  document.getElementById("creer-image").addEventListener("click", () => imagePartage(t, lignes, total, ok));
+}
+
+// Image carrée à partager (dessinée dans le navigateur)
+async function imagePartage(t, lignes, total, ok) {
+  const L = 1080, H = 1350, c = document.createElement("canvas");
+  c.width = L; c.height = H;
+  const x = c.getContext("2d");
+  const police = (taille, graisse = 700) => `${graisse} ${taille}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const fond = x.createLinearGradient(0, 0, 0, H); fond.addColorStop(0, "#14243a"); fond.addColorStop(1, "#24405f");
+  x.fillStyle = fond; x.fillRect(0, 0, L, H);
+  x.fillStyle = "#84653d"; x.beginPath(); x.roundRect(80, 80, 96, 96, 22); x.fill();
+  x.fillStyle = "#fff"; x.font = police(60, 800); x.textAlign = "center"; x.fillText("H", 128, 150);
+  x.textAlign = "left"; x.font = police(44, 800); x.fillText("Mon bilan Ponctu’H", 200, 140);
+  x.fillStyle = "#b8c4d8"; x.font = police(34, 500);
+  x.fillText(`${t.dep.nom} → ${t.arr.nom}`.slice(0, 46), 80, 250);
+  x.fillText(`Arrivée voulue avant ${t.heure} · ${lignes.length} jours`, 80, 300);
+  x.fillStyle = "#ffd35c"; x.font = police(170, 850); x.fillText(`${Math.round(total / 60)} min`, 80, 500);
+  x.fillStyle = "#fff"; x.font = police(40, 600); x.fillText("perdues sur la Ligne H", 80, 560);
+  x.font = police(40, 700); x.fillStyle = ok === lignes.length ? "#7be0a4" : "#ffffff";
+  x.fillText(`${ok} jour${ok > 1 ? "s" : ""} sur ${lignes.length} arrivé${ok > 1 ? "s" : ""} à l’heure`, 80, 640);
+  // Barres
+  const zone = { x: 80, y: 720, l: L - 160, h: 420 }, max = Math.max(10, ...lignes.map((l) => Math.round((l.perdu ?? 0) / 60)));
+  const pas = zone.l / lignes.length, larg = Math.min(60, pas * 0.7);
+  x.strokeStyle = "#ffffff33"; x.lineWidth = 2; x.beginPath(); x.moveTo(zone.x, zone.y + zone.h); x.lineTo(zone.x + zone.l, zone.y + zone.h); x.stroke();
+  lignes.forEach((l, i) => {
+    const m = l.perdu == null ? 0 : Math.round(l.perdu / 60), h = Math.max(8, (m / max) * zone.h);
+    x.fillStyle = l.perdu == null ? "#7b8794" : l.supprime || m >= 5 ? "#ff6b5e" : m >= 1 ? "#ffb347" : "#4cd08a";
+    x.beginPath(); x.roundRect(zone.x + i * pas + (pas - larg) / 2, zone.y + zone.h - h, larg, h, 8); x.fill();
+    x.fillStyle = "#b8c4d8"; x.font = police(22, 600); x.textAlign = "center";
+    x.fillText(new Date(l.jour + "T12:00:00").getDate(), zone.x + i * pas + pas / 2, zone.y + zone.h + 34);
+  });
+  x.textAlign = "left"; x.fillStyle = "#8d9ab0"; x.font = police(26, 500);
+  x.fillText("Mesures indépendantes · données IDFM (PRIM)", 80, H - 110);
+  x.fillStyle = "#fff"; x.font = police(30, 700); x.fillText("potierbiblio-com.github.io/Ligne_H_ponctualite", 80, H - 65);
+
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  const url = URL.createObjectURL(blob);
+  const fichier = new File([blob], "mon-bilan-ponctuh.png", { type: "image/png" });
+  const peutPartager = navigator.canShare?.({ files: [fichier] });
+  apercu.innerHTML = `<img src="${url}" alt="Image de mon bilan Ponctu’H" class="apercu-bilan">
+    <div class="actions"><a class="bouton" href="${url}" download="mon-bilan-ponctuh.png">Télécharger</a>${peutPartager ? `<button class="bouton principal" type="button" id="partager">Partager</button>` : ""}</div>`;
+  document.getElementById("partager")?.addEventListener("click", () => navigator.share({ files: [fichier], title: "Mon bilan Ponctu’H", text: "Mon bilan sur la Ligne H" }).catch(() => {}));
+}
+</script>
+</body>
+</html>

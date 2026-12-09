@@ -37,6 +37,13 @@ Projet personnel de Julie Potier (BUT QLIO), réalisé à partir de données pub
 - Listes illustrées : fiches train en cartes (note, mini-trajet, jauge, courbe des derniers jours via `stats_trains_jours`), grille des gares (photo, jauge, histogramme d'affluence, pictogrammes accessibilité/ascenseur), trains en direct sur une barre de trajet, avis trafic avec pictogramme par type (`assets/icones.js`).
 - Indicateurs : carte de chaleur de la ponctualité par jour et par heure (`stats_jour_heure`).
 
+## Fonctionnalités voyageur
+
+- **Mon trajet** (accueil, `assets/trajet.js`) : trajet habituel gardé sur l'appareil (localStorage) ; prochains trains directs en direct avec retard et risque du jour, conseil du train le plus sûr (`quel_train`), lien Plan B si la ligne est perturbée.
+- **Prévision du jour** (`prevision_jour()`) : risque de retard de chaque train aujourd'hui = part historique de passages non ponctuels (même type de jour), ajustée par la pluie prévue quand l'effet de la pluie est mesuré, majorée en cas d'incident en cours ou de travaux annoncés. Niveau « inconnu » sous 3 jours mesurés.
+- **Plan B** (`planb.html`) : état de la ligne, bus de remplacement repérés dans les avis, gares d'autres lignes (RER, Transilien, métro, tram) à moins de 4 km (`gares_contexte`), avec temps de marche et lignes qui rejoignent aussi la destination.
+- **Mon bilan** (`bilan.html`, `bilan_trajet()`) : minutes perdues jour par jour sur le trajet habituel (retard du dernier train prévu pour arriver à l'heure, ou attente du train suivant s'il est supprimé), image à partager dessinée dans le navigateur.
+
 ## Comment lire les chiffres
 
 - En direct, la page affiche les derniers horaires transmis par PRIM et leur heure de mise à jour. Le flux peut fournir des estimations.
