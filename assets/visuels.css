@@ -265,3 +265,6 @@ button.bouton { border: 0; cursor: pointer; font: inherit; font-weight: 730; }
 label.bouton-lien { display: inline-flex; align-items: center; gap: 6px; flex-direction: row; }
 label.bouton-lien input { margin: 0; }
 select.bouton-lien { appearance: auto; }
+
+/* Fond de carte un peu adouci pour faire ressortir les lignes */
+.fond-plan .leaflet-tile-pane { filter: saturate(.65) contrast(.95) brightness(1.04); }

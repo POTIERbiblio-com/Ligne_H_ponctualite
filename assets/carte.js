@@ -42,14 +42,34 @@ async function creerCarteLigne(idElement, options = {}) {
   const el = document.getElementById(idElement);
   if (!el || typeof L === "undefined") { if (el) el.innerHTML = `<p class="vide">Carte indisponible.</p>`; return null; }
   const carte = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true, preferCanvas: false }).setView([49.03, 2.27], 10);
-  // Fonds de carte : plan détaillé (villes, routes, Paris) ou vue satellite
-  const plan = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd", maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Tracés : IDFM',
-  }).addTo(carte);
+  // Fonds de carte : plan géographique (OpenStreetMap France), avec bascule automatique vers
+  // un autre serveur si les tuiles ne se chargent pas (réseau d'entreprise, bloqueur…), ou vue satellite.
+  const FONDS = [
+    ["https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · OSM France · Tracés : IDFM' }],
+    ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · Tracés : IDFM' }],
+    ["https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; <a href="https://carto.com/attributions">CARTO</a> · Tracés : IDFM' }],
+    ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Plan &copy; Esri · Tracés : IDFM" }],
+  ];
+  const plan = L.layerGroup().addTo(carte);
+  let indexFond = 0, charges = 0, erreurs = 0, minuteur = null;
+  function poserFond(i) {
+    plan.clearLayers();
+    charges = 0; erreurs = 0;
+    const [url, opts] = FONDS[i];
+    const couche = L.tileLayer(url, opts);
+    couche.on("tileload", () => { charges++; });
+    couche.on("tileerror", () => { erreurs++; if (!charges && erreurs >= 4) suivant(); });
+    plan.addLayer(couche);
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => { if (!charges) suivant(); }, 7000);
+  }
+  function suivant() { if (indexFond < FONDS.length - 1) poserFond(++indexFond); }
+  poserFond(0);
+  el.classList.add("fond-plan");
   const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19, attribution: "Imagerie &copy; Esri, Maxar, Earthstar Geographics · Tracés : IDFM",
   });
+  carte.on("baselayerchange", (e) => el.classList.toggle("fond-plan", e.layer === plan));
   carte.on("click", () => carte.scrollWheelZoom.enable());
   carte.on("mouseout", () => carte.scrollWheelZoom.disable());
 
@@ -72,7 +92,8 @@ async function creerCarteLigne(idElement, options = {}) {
     (parLigne[nom] ??= { couleur: t.couleur || "#8a94a6", mode: t.mode, troncons: [] }).troncons.push(t.coords);
   }
   for (const [nom, l] of Object.entries(parLigne)) {
-    L.polyline(l.troncons, { color: l.couleur, weight: 3, opacity: 0.55, dashArray: l.mode === "RER" ? null : "1 0" })
+    L.polyline(l.troncons, { color: "#ffffff", weight: 7, opacity: 0.9, interactive: false }).addTo(coucheContexte);
+    L.polyline(l.troncons, { color: l.couleur, weight: 4, opacity: 0.95 })
       .bindTooltip(nom, { sticky: true, className: "etiquette-gare" }).addTo(coucheContexte);
     // Pastille du nom de ligne au milieu du plus long tronçon
     const long = l.troncons.reduce((a, b) => (b.length > a.length ? b : a));
@@ -83,8 +104,8 @@ async function creerCarteLigne(idElement, options = {}) {
   }
 
   if (troncons.length) {
-    L.polyline(troncons, { color: "#ffffff", weight: 10, opacity: 0.95, interactive: false }).addTo(carte);
-    L.polyline(troncons, { color: COULEUR_LIGNE, weight: 6, opacity: 1, interactive: false }).addTo(carte);
+    L.polyline(troncons, { color: "#ffffff", weight: 13, opacity: 1, interactive: false }).addTo(carte);
+    L.polyline(troncons, { color: COULEUR_LIGNE, weight: 8, opacity: 1, interactive: false }).addTo(carte);
     const long = troncons.reduce((a, b) => (b.length > a.length ? b : a));
     L.marker(long[Math.floor(long.length / 2)], { interactive: false, keyboard: false, zIndexOffset: 500,
       icon: L.divIcon({ className: "", iconSize: null, html: `<span class="pastille-ligne ligne-h">H</span>` }) }).addTo(carte);
