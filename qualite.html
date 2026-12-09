@@ -115,7 +115,6 @@ const retenir = (el, niveau, texte) => { el.className = `a-retenir ar-${niveau}`
 
 document.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll(".lq-grille [data-ico]").forEach((x) => { x.innerHTML = icone(x.dataset.ico, 20); });
-  document.getElementById("hq-illu").innerHTML = sticker("semaine", 120);
   const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
   const [jours, garesS, meteo] = await Promise.all([api("stats_jours?order=jour"), api("stats_gares"), api("stats_meteo")]);
 
@@ -135,7 +134,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const horsP = complets.filter((_, i) => 100 * p[i] > lsc[i]);
   carte(gp, complets.map((j) => fmtJour(j.jour)), p.map((x) => 100 * x), 100 * pbar, lsc, lic, "% de passages en retard ou supprimés", C.bleu);
   if (complets.length) retenir(document.getElementById("lecture-p"), horsP.length ? "ko" : "ok", horsP.length
-    ? `<strong>${horsP.length} jour${horsP.length > 1 ? "s" : ""} anormal${horsP.length > 1 ? "aux" : ""}</strong> : ${horsP.map((j) => fmtJour(j.jour)).join(", ")}. Ces jours-là, il s’est passé quelque chose d’inhabituel (incident, météo…). Les autres jours, en moyenne ${pct(100 * pbar, 0)} des passages sont en retard ou supprimés.`
+    ? `<strong>${horsP.length} jour${horsP.length > 1 ? "s" : ""} anormal${horsP.length > 1 ? "aux" : ""}</strong> : ${horsP.map((j) => fmtJour(j.jour)).join(", ")} — ces jours-là, il s’est passé quelque chose d’inhabituel (incident, météo…). Les autres jours, en moyenne ${pct(100 * pbar, 0)} des passages sont en retard ou supprimés.`
     : `Tous les jours sont restés dans la zone normale : en moyenne, <strong>${pct(100 * pbar, 0)}</strong> des passages sont en retard ou supprimés, sans journée exceptionnelle.`);
   else retenir(document.getElementById("lecture-p"), "info", "Il faut au moins une journée complète pour tracer ce graphique.");
 

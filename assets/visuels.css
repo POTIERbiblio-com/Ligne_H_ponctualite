@@ -923,3 +923,70 @@ details.bouton-aide[open] > summary, details.bouton-aide.actif > summary { backg
 .tf-nom span svg { vertical-align: -2px; margin: 0 3px; }
 .periode-lib { white-space: nowrap; }
 #titre-podiums { flex-wrap: wrap; }
+
+/* ===== Sélecteur de dates (page Trains) ===== */
+.choix-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: #fff; border: 1px solid var(--bord); border-radius: 16px; padding: 8px 12px; box-shadow: var(--ombre); }
+.cd-rapides { display: flex; gap: 4px; flex-wrap: wrap; }
+.cd-rapides button { border: 1px solid var(--bord) !important; background: #fff !important; color: var(--texte) !important; border-radius: 999px; padding: 5px 12px !important; font-weight: 650; font-size: .86rem; }
+.cd-rapides button[aria-pressed="true"] { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+.cd-dates { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cd-dates label { flex-direction: row !important; align-items: center; gap: 6px !important; font-size: .86rem; }
+.cd-dates input { min-width: 0 !important; padding: 5px 8px !important; }
+.cd-astuce { flex-basis: 100%; margin: 0; font-size: .76rem; color: var(--doux); }
+
+/* ===== Sobriété : une seule couleur d'accent, les couleurs vert/orange/rouge réservées aux états ===== */
+.bloc-couleur, .bc-bleu, .bc-violet, .bc-vert, .bc-orange, .bc-jaune { --bc: var(--accent) !important; background: #fff !important; }
+.grille > .kpi:nth-child(n) { border-left-color: var(--accent); background: #fff; }
+.kpi { background: #fff; }
+.kpi-detail[style*="--kc"] { background: #fff !important; }
+.kpi-ico { background: var(--accent-clair) !important; color: var(--accent) !important; }
+.deux-col > .carte:nth-child(2) { border-top-color: var(--accent); }
+.deux-col > .carte:nth-child(2) > h2:first-child { border-bottom-color: var(--accent-clair); }
+.podium { --pc: var(--accent) !important; border-top-width: 4px; }
+.podium header { background: #f6f8fc; }
+.podium h3 { color: var(--texte); }
+.rang.r1, .rang.r2, .rang.r3 { background: var(--accent-clair); color: var(--accent); }
+.tuile-espace { --tc: var(--accent) !important; }
+.tuile-espace strong { color: var(--texte); }
+.espace-hero, .hero-qualite, .hero-aide { background: #fff !important; border-color: var(--bord) !important; }
+.espace-sommaire a { --sc: var(--accent) !important; border-left: 1px solid var(--trait); }
+.h-ico { background: var(--accent-clair); color: var(--accent); }
+.sommaire-qualite a { --sc: var(--accent) !important; }
+.num-q { background: var(--accent); }
+.nom-tech strong { background: var(--accent-clair); color: var(--accent); }
+.ml-tuile { --tc: var(--accent) !important; }
+.ml-tuile strong { color: var(--texte); }
+.lq-grille article { --lc: var(--accent) !important; border-left-width: 1px; }
+.lq-grille article > span { background: var(--accent-clair); color: var(--accent); }
+.lq-grille h3 { color: var(--texte); }
+.cp { --cc: var(--accent) !important; border-bottom-width: 1px; }
+.cp > svg { background: var(--accent-clair); color: var(--accent); }
+.cp strong { color: var(--texte); }
+.trois-questions article { --qc: var(--accent) !important; border-top-width: 4px; }
+.trois-questions h2 { color: var(--texte); }
+.tq-ico { background: var(--accent-clair); color: var(--accent); }
+.chemin li { --ec: var(--accent) !important; }
+.frequences span { --fc: var(--accent) !important; background: #fff; border-color: var(--bord); }
+.sources a { --sc: var(--accent) !important; border-left-width: 1px; }
+.sources a > svg { background: var(--accent-clair); color: var(--accent); }
+.defs-grille h3 { color: var(--texte); }
+.def-ico { background: var(--accent-clair); color: var(--accent); }
+.limites > div > svg, .vie-privee > div > svg { background: var(--accent-clair); color: var(--accent); }
+.raccourcis-aide a { --rc: var(--accent) !important; border-bottom-width: 1px; }
+.raccourcis-aide a span { background: var(--accent-clair); color: var(--accent); }
+.section-aide { --c: var(--accent) !important; border-top-width: 4px; }
+.sa-ico { background: var(--accent-clair); color: var(--accent); }
+.trois-etapes li { --c: var(--accent) !important; background: #fff; }
+.installer article { --c: var(--accent) !important; }
+.lexique-grille article { background: #fff; }
+.lx-tete h3 { color: var(--texte); }
+.faq details { background: #fff; }
+.etapes-aide li { background: #fff; border-color: var(--bord); }
+.bm-ico { background: var(--accent-clair) !important; color: var(--accent); }
+.bm-barre i { background: var(--accent); }
+.carte .vide, .vide-illustre { background: #f7f9fc; }
+.train-direct:has(.train-pin) { background: #fff !important; }
+.pv-train, .carte-train { background: #fff !important; }
+body { background: var(--fond); }
+/* Fiabilité sur 3 couleurs seulement : vert, orange, rouge */
+.fiab-B { --fc: #2e7d4f; } .fiab-D { --fc: #b83232; }

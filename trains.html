@@ -20,11 +20,18 @@
   <div class="entete-page">
     <div><h1>Fiches train</h1>
       <p class="chapo">D’abord les trains qui vous concernent, puis ceux à surveiller. Pour un train précis, utilisez la recherche en bas de page.</p></div>
-    <div class="choix-periode" role="group" aria-label="Période analysée">
-      <span>Période :</span>
-      <button type="button" data-p="7" aria-pressed="false">7 jours</button>
-      <button type="button" data-p="30" aria-pressed="true">30 jours</button>
-      <button type="button" data-p="0" aria-pressed="false">Depuis le début</button>
+    <div class="choix-dates" role="group" aria-label="Période analysée">
+      <div class="cd-rapides">
+        <button type="button" data-r="hier">Hier</button>
+        <button type="button" data-r="7">7 jours</button>
+        <button type="button" data-r="30" aria-pressed="true">30 jours</button>
+        <button type="button" data-r="tout">Tout</button>
+      </div>
+      <div class="cd-dates">
+        <label>Du <input type="date" id="d-debut"></label>
+        <label>au <input type="date" id="d-fin"></label>
+      </div>
+      <p class="cd-astuce">Pour un seul jour, choisissez la même date deux fois.</p>
     </div>
   </div>
 
@@ -59,35 +66,30 @@
   </section>
 </main>
 <script>
-let donnees = [], tendances = {}, prev = {}, arrets = {}, gares = [], periode = 30, niveauxActifs = new Set(), toutAfficher = false;
+let donnees = [], tendances = {}, prev = {}, arrets = {}, gares = [], niveauxActifs = new Set(), toutAfficher = false, parPeriode = {};
+const DEBUT_COLLECTE = "2026-12-06";
+let debut = DEBUT_COLLECTE, fin = DEBUT_COLLECTE;
 const MAX_CARTES = 30;
 const NIV_ORDRE = ["A", "B", "C", "D", "E"];
-const COUL_NIV = { A: "#2e7d4f", B: "#5c9a3a", C: "#b7791f", D: "#c75a1c", E: "#b83232" };
+const COUL_NIV = { A: "#2e7d4f", B: "#4f9a6a", C: "#c98a1a", D: "#c75a4a", E: "#b83232" };
 const niveauDe = (p) => p == null ? null : p >= 95 ? "A" : p >= 90 ? "B" : p >= 85 ? "C" : p >= 75 ? "D" : "E";
 const auj = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
 const minutes = (h) => h ? Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)) : null;
 
-// Indicateurs d'un train sur la période choisie (à partir des jours mesurés)
+// Indicateurs d'un train sur la période choisie (calculés par la base, jour par jour)
 function surPeriode(numero) {
-  const tous = tendances[numero] ?? [];
-  if (!periode) {
-    const s = ficheDe(numero);
-    return s ? { ponct: Number(s.ponctualite), retard: Number(s.retard_moyen_s), jours: s.nb_jours } : null;
-  }
-  const limite = new Date(Date.now() - periode * 864e5).toISOString().slice(0, 10);
-  const l = tous.filter((x) => x.jour >= limite);
-  if (!l.length) return null;
-  const moy = (k) => l.reduce((a, x) => a + Number(x[k] ?? 0), 0) / l.length;
-  return { ponct: moy("ponctualite"), retard: moy("retard_moyen_s"), jours: l.length };
+  const x = parPeriode[numero];
+  return x ? { ponct: Number(x.ponctualite), retard: Number(x.retard_moyen_s ?? 0), supp: Number(x.suppression ?? 0), jours: x.nb_jours } : null;
 }
 // La fiche la plus représentative d'un numéro (le type de jour le plus observé)
 const ficheDe = (numero) => donnees.filter((d) => d.numero === numero).sort((a, b) => b.nb_passages - a.nb_passages)[0];
 const numeros = () => [...new Set(donnees.map((d) => d.numero))];
-const libPeriode = () => periode ? `sur les ${periode} derniers jours` : "depuis le début des mesures (6 déc. 2026)";
+const fmtD = (j, annee = false) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", ...(annee ? { year: "numeric" } : {}) });
+const libPeriode = () => debut === fin ? `le ${fmtD(debut)}` : `du ${fmtD(debut)} au ${fmtD(fin)}`;
 
 function carteTrain(d) {
   const valeurs = (tendances[d.numero] ?? []).map((x) => Number(x.ponctualite));
-  const sp = surPeriode(d.numero) ?? { ponct: d.ponctualite, retard: d.retard_moyen_s, jours: d.nb_jours };
+  const sp = surPeriode(d.numero) ?? { ponct: d.ponctualite, retard: d.retard_moyen_s, supp: d.suppression, jours: d.nb_jours };
   const niv = niveauDe(sp.ponct);
   return `<a class="carte-train" href="train.html?n=${encodeURIComponent(d.numero)}" style="--niv:${COUL_NIV[niv] ?? "#8a94a6"}">
     <div class="ct-haut">
@@ -99,7 +101,7 @@ function carteTrain(d) {
     <div class="ct-ponct" data-info="ponctualite" data-periode="${echapper(libPeriode())} · ${sp.jours} j">${jauge(sp.ponct)}<strong>${pct(sp.ponct, 0)}</strong> à l’heure</div>
     <div class="ct-puces">
       <span data-info="retard_moyen" data-periode="${echapper(libPeriode())}">${icone("horloge", 14)} ${minSec(sp.retard)}</span>
-      <span data-info="suppression" data-periode="depuis le début des mesures" class="${d.suppression > 0 ? "rouge" : ""}">${icone("supprime", 14)} ${pct(d.suppression, 1)}</span>
+      <span data-info="suppression" data-periode="${echapper(libPeriode())}" class="${sp.supp > 0 ? "rouge" : ""}">${icone("supprime", 14)} ${pct(sp.supp, 1)}</span>
       <span data-info="jours" data-periode="${echapper(libPeriode())}">${icone("calendrier", 14)} ${sp.jours} j</span>
       ${d.type_jour === typeJourDe() && prev[d.numero] ? `<span data-info="risque">${badgeRisque(prev[d.numero])}</span>` : ""}
     </div>
@@ -166,23 +168,24 @@ function rendrePourVous() {
 
 // ---- Podiums ----
 function rendrePodiums() {
-  const liste = numeros().map((n) => ({ n, f: ficheDe(n), sp: surPeriode(n) })).filter((x) => x.sp && x.sp.jours >= 2);
+  const unJour = debut === fin;
+  const liste = numeros().map((n) => ({ n, f: ficheDe(n), sp: surPeriode(n) })).filter((x) => x.sp && (unJour || x.sp.jours >= 2));
   const panneau = (titre, ico, coul, items, val, expli) => `<article class="podium" style="--pc:${coul}">
     <header><span class="podium-ico">${icone(ico, 20)}</span><div><h3>${titre}</h3><p>${expli}</p></div></header>
     <ol>${items.map((x, i) => `<li><a href="train.html?n=${encodeURIComponent(x.n)}">
       <span class="rang r${i + 1}">${i + 1}</span>
       <span class="pd-id"><strong>${x.f?.heure_depart ?? ""} · ${echapper(x.n)}</strong><small>${echapper(x.f?.origine ?? "?")} → ${echapper(x.f?.destination ?? "?")}</small></span>
-      <span class="pd-val">${val(x)}</span></a></li>`).join("") || `<li class="vide">Pas encore assez de jours mesurés.</li>`}</ol></article>`;
+      <span class="pd-val">${val(x)}</span></a></li>`).join("") || `<li class="vide">Aucun train sur cette période.</li>`}</ol></article>`;
   const pire = [...liste].sort((a, b) => a.sp.ponct - b.sp.ponct || b.sp.retard - a.sp.retard).slice(0, 5);
   const meilleur = [...liste].sort((a, b) => b.sp.ponct - a.sp.ponct || a.sp.retard - b.sp.retard).slice(0, 5);
   const retard = [...liste].sort((a, b) => b.sp.retard - a.sp.retard).slice(0, 5);
-  const supp = numeros().map((n) => ({ n, f: ficheDe(n), sp: surPeriode(n) })).filter((x) => x.f?.suppression > 0).sort((a, b) => b.f.suppression - a.f.suppression).slice(0, 5);
+  const supp = liste.filter((x) => x.sp.supp > 0).sort((a, b) => b.sp.supp - a.sp.supp).slice(0, 5);
   const barre = (v, c) => `<span class="pd-barre"><i style="width:${Math.max(4, v)}%;background:${c}"></i></span>`;
   document.getElementById("podiums-corps").innerHTML =
     panneau("Les plus en retard", "alerte", "#b83232", pire, (x) => `${barre(x.sp.ponct, "#b83232")}<b>${pct(x.sp.ponct, 0)}</b>`, "Taux à l’heure le plus bas") +
     panneau("Les plus fiables", "trophee", "#2e7d4f", meilleur, (x) => `${barre(x.sp.ponct, "#2e7d4f")}<b>${pct(x.sp.ponct, 0)}</b>`, "Taux à l’heure le plus haut") +
     panneau("Plus gros retards", "horloge", "#c2410c", retard, (x) => `<b>${minSec(x.sp.retard)}</b>`, "Retard moyen par arrêt le plus élevé") +
-    panneau("Les plus supprimés", "supprime", "#7c3aed", supp, (x) => `<b>${pct(x.f.suppression, 1)}</b>`, "Part d’arrêts supprimés (depuis le début)");
+    panneau("Les plus supprimés", "supprime", "#7c3aed", supp, (x) => `<b>${pct(x.sp.supp, 1)}</b>`, "Part d’arrêts supprimés");
 }
 
 // ---- Répartition par niveau de fiabilité ----
@@ -220,7 +223,7 @@ function dansMoment(h, m) {
 function rendre() {
   const filtre = q.value.trim(), g = document.getElementById("f-gare").value, mom = document.getElementById("f-moment").value;
   const actif = filtre || g || mom || niveauxActifs.size || toutAfficher;
-  let l = donnees.filter((d) => d.type_jour === tj.value && (!filtre || d.numero.includes(filtre))
+  let l = donnees.filter((d) => d.type_jour === tj.value && parPeriode[d.numero] && (!filtre || d.numero.includes(filtre))
     && (!g || (arrets[d.numero] ?? []).some((a) => a.gare_id === g))
     && (!mom || dansMoment(d.heure_depart, mom))
     && (!niveauxActifs.size || niveauxActifs.has(niveauDe(surPeriode(d.numero)?.ponct ?? d.ponctualite))));
@@ -244,6 +247,14 @@ function rendre() {
   corps.innerHTML = l.slice(0, MAX_CARTES).map(carteTrain).join("") || `<p class="vide">Aucun train ne correspond à ces filtres.</p>`;
 }
 
+async function chargerPeriode() {
+  document.getElementById("d-debut").value = debut; document.getElementById("d-fin").value = fin;
+  document.querySelectorAll(".periode-lib").forEach((x) => (x.textContent = "…"));
+  const l = await rpc("trains_periode", { p_debut: debut, p_fin: fin }).catch(() => []);
+  parPeriode = Object.fromEntries((l ?? []).map((x) => [x.numero, x]));
+  if (debut === fin) tj.value = typeJourDe(new Date(debut + "T12:00:00"));
+  toutRendre();
+}
 function toutRendre() {
   document.querySelectorAll(".periode-lib").forEach((x) => (x.textContent = libPeriode()));
   rendrePourVous(); rendrePodiums(); rendreRepartition(); rendre();
@@ -254,7 +265,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   rendrePuces();
   const [stats, jours, pr, ar, lg] = await Promise.allSettled([
     api("stats_trains?select=*&limit=5000"),
-    lignesPaginees("stats_trains_jours?select=numero,jour,ponctualite,retard_moyen_s&order=numero,jour"),
+    lignesPaginees(`stats_trains_jours?select=numero,jour,ponctualite&jour=gte.${new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10)}&order=numero,jour`),
     previsions(),
     lignesPaginees("stats_trains_gares?select=numero,gare_id,gare,heure&order=numero,heure"),
     listeGares(),
@@ -265,14 +276,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   for (const a of ar.value ?? []) (arrets[a.numero] ??= []).push(a);
   gares = lg.value ?? [];
   document.getElementById("f-gare").insertAdjacentHTML("beforeend", gares.map((g) => `<option value="${g.id}">${echapper(g.nom)}</option>`).join(""));
-  const pref = trajetPrincipal();
-  document.querySelectorAll(".choix-periode [data-p]").forEach((b) => b.addEventListener("click", () => {
-    periode = Number(b.dataset.p);
-    document.querySelectorAll(".choix-periode [data-p]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    toutRendre();
+  const aujourd = auj(), decaler = (j, n) => new Date(Date.parse(j + "T12:00:00") + n * 864e5).toISOString().slice(0, 10);
+  const borne = (j) => (j < DEBUT_COLLECTE ? DEBUT_COLLECTE : j > aujourd ? aujourd : j);
+  ["d-debut", "d-fin"].forEach((id) => Object.assign(document.getElementById(id), { min: DEBUT_COLLECTE, max: aujourd }));
+  const rapide = (r) => {
+    if (r === "hier") { debut = fin = borne(decaler(aujourd, -1)); }
+    else if (r === "tout") { debut = DEBUT_COLLECTE; fin = aujourd; }
+    else { debut = borne(decaler(aujourd, -(Number(r) - 1))); fin = aujourd; }
+    document.querySelectorAll(".cd-rapides [data-r]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.r === r)));
+    chargerPeriode();
+  };
+  document.querySelectorAll(".cd-rapides [data-r]").forEach((b) => b.addEventListener("click", () => rapide(b.dataset.r)));
+  ["d-debut", "d-fin"].forEach((id) => document.getElementById(id).addEventListener("change", () => {
+    let d = document.getElementById("d-debut").value, f = document.getElementById("d-fin").value;
+    if (!d && !f) return;
+    d = borne(d || f); f = borne(f || d);
+    if (d > f) [d, f] = [f, d];
+    debut = d; fin = f;
+    document.querySelectorAll(".cd-rapides [data-r]").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    chargerPeriode();
   }));
+  debut = borne(decaler(aujourd, -29)); fin = aujourd;
   [q, tj, tri, document.getElementById("f-gare"), document.getElementById("f-moment")].forEach((el) => el.addEventListener("input", rendre));
-  toutRendre();
+  await chargerPeriode();
   addEventListener("espace-maj", rendrePourVous);
 });
 </script>
