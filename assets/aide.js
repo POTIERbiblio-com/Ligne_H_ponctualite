@@ -247,45 +247,32 @@ function visiteGuidee(depart = 0) {
 }
 window.visiteGuidee = visiteGuidee;
 
-// ---------- Bouton Aide en haut de page ----------
+// ---------- Bouton Aide en haut de page (menu déroulant, rien n'est ajouté dans la page) ----------
 function boutonAide() {
   const barre = document.querySelector("header.site .barre");
   if (!barre || barre.querySelector(".bouton-aide")) return;
-  const ici = pageCourante();
-  const a = document.createElement("a");
-  a.className = `bouton-aide${ici === "aide.html" ? " actif" : ""}`;
-  a.href = `aide.html${AIDE_PAGES[ici] ? `#${ancreAide(ici)}` : ""}`;
-  a.title = "Aide de cette page";
-  a.innerHTML = `<span class="rond-aide" aria-hidden="true">?</span><span>Aide</span>`;
-  barre.querySelector(".bouton-espace")?.before(a);
-  // Proposition de visite guidée à la première venue sur la page
-  if (AIDE_PAGES[ici]) {
-    let vues = {};
-    try { vues = JSON.parse(localStorage.getItem("ph_aide_vues") ?? "{}"); } catch { /* rien */ }
-    if (!vues[ici] && !new URLSearchParams(location.search).has("visite")) {
-      const p = document.createElement("div");
-      p.className = "propose-visite";
-      p.innerHTML = `<span class="rond-aide">?</span><span>Première fois sur cette page ?</span><button type="button" class="bouton" data-v="oui">Visite guidée (30 s)</button><button type="button" class="lien" data-v="non" aria-label="Non merci">Non merci</button>`;
-      document.body.append(p);
-      p.addEventListener("click", (e) => {
-        const v = e.target.closest("[data-v]")?.dataset.v;
-        if (!v) return;
-        vues[ici] = 1; try { localStorage.setItem("ph_aide_vues", JSON.stringify(vues)); } catch { /* rien */ }
-        p.remove();
-        if (v === "oui") visiteGuidee(0);
-      });
-    }
-  }
+  const ici = pageCourante(), page = AIDE_PAGES[ici];
+  const d = document.createElement("details");
+  d.className = `bouton-aide${ici === "aide.html" ? " actif" : ""}`;
+  d.innerHTML = `<summary title="Aide"><span class="rond-aide" aria-hidden="true">?</span><span class="ba-lib">Aide</span></summary>
+    <div class="menu-aide">
+      ${page ? `<button type="button" data-a="visite">Visite guidée de cette page</button>
+      <a href="aide.html#${ancreAide(ici)}">Aide de cette page</a>` : ""}
+      <a href="aide.html">Centre d’aide</a>
+      <a href="aide.html#ecrire">Nous écrire</a></div>`;
+  barre.querySelector(".bouton-espace")?.before(d);
+  d.querySelector('[data-a="visite"]')?.addEventListener("click", () => { d.open = false; visiteGuidee(0); });
+  document.addEventListener("click", (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
     boutonAide();
-    brancherInfos(); placerBulles();
+    brancherInfos();
     if (new URLSearchParams(location.search).has("visite")) setTimeout(() => visiteGuidee(0), 1200);
   }, 0);
   // Les contenus chargés plus tard reçoivent aussi leurs bulles et définitions
   let t;
-  new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { brancherInfos(); placerBulles(); }, 250); })
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => brancherInfos(), 250); })
     .observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true });
 });

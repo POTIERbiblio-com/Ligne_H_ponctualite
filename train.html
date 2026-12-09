@@ -125,11 +125,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const fmt = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const periode = joursVus.length ? `du ${fmt(joursVus[0])} au ${fmt(joursVus.at(-1))} · ${s.nb_jours} jour${s.nb_jours > 1 ? "s" : ""} observé${s.nb_jours > 1 ? "s" : ""} (${({ semaine: "en semaine", samedi: "le samedi", dimanche: "le dimanche" })[s.type_jour]})` : "";
   const kpi = (cle, ico, val, lib, couleur, extra = "") => `<div class="kpi kpi-detail" data-info="${cle}" data-periode="${echapper(periode)}" style="--kc:${couleur}">
-      <div class="kpi-ico">${icone(ico, 20)}</div><div class="val">${val}</div><div class="lib">${lib}</div>${extra}<span class="kpi-plus">Détail ›</span></div>`;
+      <div class="kpi-ico">${icone(ico, 20)}</div><div class="val">${val}</div><div class="lib">${lib}</div>${extra}</div>`;
   const cp = s.ponctualite >= 95 ? "var(--r-ok)" : s.ponctualite >= 85 ? "var(--r-moyen)" : "var(--r-ko)";
   kpis.innerHTML = `
     <div class="kpi kpi-detail kpi-fiab" data-info="fiabilite" data-periode="${echapper(periode)}" style="--kc:${cp}"><div class="kpi-ico">${icone("cible", 20)}</div>
-      <div class="val">${fiabilite(s.note, s.nb_jours < 10)}</div><div class="lib">niveau de fiabilité${s.nb_jours < 10 ? " (définitif à partir de 10 jours)" : ""}</div><span class="kpi-plus">Comprendre ›</span></div>
+      <div class="val">${fiabilite(s.note, s.nb_jours < 10)}</div><div class="lib">niveau de fiabilité${s.nb_jours < 10 ? " (définitif à partir de 10 jours)" : ""}</div></div>
     ${kpi("ponctualite", "horloge", pct(s.ponctualite, 0), "des passages à l’heure (moins de 5 min)", cp, `<div class="kpi-jauge"><i style="width:${s.ponctualite}%"></i></div>`)}
     ${kpi("retard_moyen", "horloge", minSec(s.retard_moyen_s), "de retard moyen par arrêt", "#c2410c")}
     ${kpi("p90", "cible", minSec(s.retard_p90_s), "9 fois sur 10, le retard reste sous cette valeur", "#7c3aed")}
