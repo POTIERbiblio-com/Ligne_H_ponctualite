@@ -4,77 +4,276 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fiches train — Ponctu'H</title>
-  <meta name="description" content="Retard moyen, ponctualité, suppressions et note de fiabilité de chaque train de la Ligne H.">
+  <meta name="description" content="Les trains de la Ligne H qui vous concernent, les plus en retard et les plus fiables, et la fiche de chaque train.">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d2330">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/stickers.js" defer></script>
   <script src="assets/espace.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>Fiches train</h1>
-  <p class="chapo">Comparez les retards, les suppressions et les jours couverts pour les trains de la Ligne H. Les horaires du flux PRIM peuvent être estimés.</p>
+  <div class="entete-page">
+    <div><h1>Fiches train</h1>
+      <p class="chapo">D’abord les trains qui vous concernent, puis ceux à surveiller. Pour un train précis, utilisez la recherche en bas de page.</p></div>
+    <div class="choix-periode" role="group" aria-label="Période analysée">
+      <span>Période :</span>
+      <button type="button" data-p="7" aria-pressed="false">7 jours</button>
+      <button type="button" data-p="30" aria-pressed="true">30 jours</button>
+      <button type="button" data-p="0" aria-pressed="false">Depuis le début</button>
+    </div>
+  </div>
 
-  <section class="carte">
-    <form class="ligne" onsubmit="return false">
-      <label>Numéro de train <input id="q" placeholder="ex. 124669" inputmode="numeric"></label>
-      <label>Jour
-        <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select>
-      </label>
-      <label>Trier par
-        <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Taux à l’heure croissant</option><option value="retard">Retard moyen</option><option value="risque">Risque aujourd’hui</option></select>
-      </label>
-    </form>
+  <section class="carte bloc-couleur bc-bleu" id="pour-vous">
+    <h2>Pour vous</h2>
+    <div id="pv-corps"><p class="vide">Chargement…</p></div>
   </section>
 
-  <p class="petit" id="compte"></p>
-  <div class="grille-trains" id="corps"><p class="vide">Chargement…</p></div>
-  <p class="petit">La note s’affiche en couleur à partir de 10 jours mesurés (en gris avant). A dès 95 % de passages à moins de 5 min, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous. Une suppression compte comme non ponctuelle. La courbe montre la ponctualité de chaque jour mesuré (pointillé : 95 %).</p>
+  <section id="podiums" aria-labelledby="titre-podiums">
+    <h2 id="titre-podiums">Les trains à surveiller <small class="periode-lib"></small></h2>
+    <div class="podiums" id="podiums-corps"></div>
+  </section>
+
+  <section class="carte bloc-couleur bc-violet" id="repartition">
+    <h2>Combien de trains sont fiables ? <small class="periode-lib"></small></h2>
+    <div id="rep-corps"></div>
+  </section>
+
+  <section class="carte bloc-couleur bc-vert" id="recherche">
+    <h2>Chercher une fiche train</h2>
+    <form class="filtres-trains" onsubmit="return false">
+      <label class="f-large">Numéro <input id="q" placeholder="ex. 124669" inputmode="numeric" autocomplete="off"></label>
+      <label>Passe par la gare <select id="f-gare"><option value="">Toutes les gares</option></select></label>
+      <label>Moment <select id="f-moment"><option value="">Toute la journée</option><option value="matin">Matin (5 h – 10 h)</option><option value="journee">Journée (10 h – 16 h)</option><option value="soir">Soir (16 h – 21 h)</option><option value="nuit">Nuit (21 h – 5 h)</option></select></label>
+      <label>Jour <select id="tj"><option value="semaine">Lundi – vendredi</option><option value="samedi">Samedi</option><option value="dimanche">Dimanche</option></select></label>
+      <label>Trier par <select id="tri"><option value="heure">Heure de départ</option><option value="pire">Les moins à l’heure</option><option value="meilleur">Les plus à l’heure</option><option value="retard">Retard moyen</option><option value="risque">Risque aujourd’hui</option></select></label>
+    </form>
+    <div class="puces-niveau" id="f-niveau" role="group" aria-label="Filtrer par fiabilité"></div>
+    <p class="petit" id="compte"></p>
+    <div class="grille-trains" id="corps"></div>
+    <div id="voir-tout"></div>
+  </section>
 </main>
 <script>
-let donnees = [], tendances = {}, prev = {};
-const MAX_CARTES = 60;
+let donnees = [], tendances = {}, prev = {}, arrets = {}, gares = [], periode = 30, niveauxActifs = new Set(), toutAfficher = false;
+const MAX_CARTES = 30;
+const NIV_ORDRE = ["A", "B", "C", "D", "E"];
+const COUL_NIV = { A: "#2e7d4f", B: "#5c9a3a", C: "#b7791f", D: "#c75a1c", E: "#b83232" };
+const niveauDe = (p) => p == null ? null : p >= 95 ? "A" : p >= 90 ? "B" : p >= 85 ? "C" : p >= 75 ? "D" : "E";
+const auj = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+const minutes = (h) => h ? Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)) : null;
+
+// Indicateurs d'un train sur la période choisie (à partir des jours mesurés)
+function surPeriode(numero) {
+  const tous = tendances[numero] ?? [];
+  if (!periode) {
+    const s = ficheDe(numero);
+    return s ? { ponct: Number(s.ponctualite), retard: Number(s.retard_moyen_s), jours: s.nb_jours } : null;
+  }
+  const limite = new Date(Date.now() - periode * 864e5).toISOString().slice(0, 10);
+  const l = tous.filter((x) => x.jour >= limite);
+  if (!l.length) return null;
+  const moy = (k) => l.reduce((a, x) => a + Number(x[k] ?? 0), 0) / l.length;
+  return { ponct: moy("ponctualite"), retard: moy("retard_moyen_s"), jours: l.length };
+}
+// La fiche la plus représentative d'un numéro (le type de jour le plus observé)
+const ficheDe = (numero) => donnees.filter((d) => d.numero === numero).sort((a, b) => b.nb_passages - a.nb_passages)[0];
+const numeros = () => [...new Set(donnees.map((d) => d.numero))];
+const libPeriode = () => periode ? `sur les ${periode} derniers jours` : "depuis le début des mesures (6 déc. 2026)";
+
 function carteTrain(d) {
   const valeurs = (tendances[d.numero] ?? []).map((x) => Number(x.ponctualite));
-  const definitive = d.nb_jours >= 10;
-  return `<a class="carte-train" href="train.html?n=${encodeURIComponent(d.numero)}">
+  const sp = surPeriode(d.numero) ?? { ponct: d.ponctualite, retard: d.retard_moyen_s, jours: d.nb_jours };
+  const niv = niveauDe(sp.ponct);
+  return `<a class="carte-train" href="train.html?n=${encodeURIComponent(d.numero)}" style="--niv:${COUL_NIV[niv] ?? "#8a94a6"}">
     <div class="ct-haut">
-      <span class="note note-${d.note} ct-note ${definitive ? "" : "provisoire"}" title="${definitive ? "Note de fiabilité" : "Note provisoire : moins de 10 jours mesurés"}">${d.note}</span>
       <div class="ct-id"><span class="ct-heure">${d.heure_depart ?? "–"}</span><span class="ct-num">${icone("train", 15)} ${echapper(d.numero)}${d.mission ? ` · ${echapper(d.mission)}` : ""}</span></div>
-      <div class="ct-courbe">${courbe(valeurs)}</div>
+      <div class="ct-courbe" data-info="courbe">${courbe(valeurs)}</div>
     </div>
     <div class="ct-trajet"><span>${echapper(d.origine ?? "?")}</span><i class="ct-trait"></i><span>${echapper(d.destination ?? "?")}</span></div>
-    <div class="ct-ponct">${jauge(d.ponctualite)}<strong>${pct(d.ponctualite, 0)}</strong> à l’heure</div>
+    <div class="ct-fiab">${fiabilite(niv, sp.jours < 10)}</div>
+    <div class="ct-ponct" data-info="ponctualite" data-periode="${echapper(libPeriode())} · ${sp.jours} j">${jauge(sp.ponct)}<strong>${pct(sp.ponct, 0)}</strong> à l’heure</div>
     <div class="ct-puces">
-      <span title="Retard moyen par arrêt">${icone("horloge", 14)} ${minSec(d.retard_moyen_s)}</span>
-      <span title="Arrêts supprimés" class="${d.suppression > 0 ? "rouge" : ""}">${icone("supprime", 14)} ${pct(d.suppression, 1)}</span>
-      <span title="Jours mesurés">${icone("calendrier", 14)} ${d.nb_jours} j</span>
-      ${d.type_jour === typeJourDe() ? badgeRisque(prev[d.numero]) : ""}
+      <span data-info="retard_moyen" data-periode="${echapper(libPeriode())}">${icone("horloge", 14)} ${minSec(sp.retard)}</span>
+      <span data-info="suppression" data-periode="depuis le début des mesures" class="${d.suppression > 0 ? "rouge" : ""}">${icone("supprime", 14)} ${pct(d.suppression, 1)}</span>
+      <span data-info="jours" data-periode="${echapper(libPeriode())}">${icone("calendrier", 14)} ${sp.jours} j</span>
+      ${d.type_jour === typeJourDe() && prev[d.numero] ? `<span data-info="risque">${badgeRisque(prev[d.numero])}</span>` : ""}
     </div>
   </a>`;
 }
-function rendre() {
-  const filtre = q.value.trim();
-  let l = donnees.filter((d) => d.type_jour === tj.value && (!filtre || d.numero.includes(filtre)));
-  if (tri.value === "heure") l.sort((a, b) => (a.heure_depart ?? "").localeCompare(b.heure_depart ?? ""));
-  if (tri.value === "pire") l.sort((a, b) => a.ponctualite - b.ponctualite);
-  if (tri.value === "retard") l.sort((a, b) => (b.retard_moyen_s ?? 0) - (a.retard_moyen_s ?? 0));
-  if (tri.value === "risque") l.sort((a, b) => (prev[b.numero]?.niveau === "inconnu" ? -1 : prev[b.numero]?.risque ?? -1) - (prev[a.numero]?.niveau === "inconnu" ? -1 : prev[a.numero]?.risque ?? -1));
-  compte.textContent = l.length ? `${l.length} train${l.length > 1 ? "s" : ""}${l.length > MAX_CARTES ? ` · ${MAX_CARTES} premiers affichés, précisez un numéro ou changez le tri` : ""}` : "";
-  corps.innerHTML = l.slice(0, MAX_CARTES).map(carteTrain).join("") || `<p class="vide">Aucun train trouvé pour ce filtre.</p>`;
+
+// ---- Pour vous : trains qui correspondent aux trajets favoris ----
+function trainsPourTrajet(t) {
+  const cible = minutes(t.heure);
+  const res = [];
+  for (const [numero, l] of Object.entries(arrets)) {
+    const a = l.find((x) => x.gare_id === t.dep.id), b = l.find((x) => x.gare_id === t.arr.id);
+    if (!a || !b || minutes(a.heure) >= minutes(b.heure)) continue;
+    const ha = minutes(b.heure);
+    if (cible != null && (ha > cible || ha < cible - 120)) continue;
+    res.push({ numero, hd: a.heure, ha: b.heure, ecart: cible != null ? cible - ha : 0 });
+  }
+  if (cible == null) {
+    const now = new Date().toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+    return res.filter((r) => minutes(r.hd) >= minutes(now)).sort((x, y) => minutes(x.hd) - minutes(y.hd)).slice(0, 4);
+  }
+  return res.sort((x, y) => x.ecart - y.ecart).slice(0, 4);
 }
+function aProximite(t, deja) {
+  const cible = minutes(t.heure) ?? minutes(new Date().toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }));
+  const res = [];
+  for (const [numero, l] of Object.entries(arrets)) {
+    if (deja.has(numero)) continue;
+    const i = l.findIndex((x) => x.gare_id === t.dep.id);
+    if (i < 0 || i === l.length - 1) continue;
+    const m = minutes(l[i].heure);
+    if (Math.abs(m - (cible - 40)) <= 50) res.push({ numero, h: l[i].heure, vers: l.at(-1).gare });
+  }
+  return res.sort((a, b) => a.h.localeCompare(b.h)).slice(0, 6);
+}
+function lignePourVous(r) {
+  const d = ficheDe(r.numero), sp = surPeriode(r.numero), niv = niveauDe(sp?.ponct);
+  return `<a class="pv-train" href="train.html?n=${encodeURIComponent(r.numero)}" style="--niv:${COUL_NIV[niv] ?? "#8a94a6"}">
+    <span class="pv-heures"><strong>${r.hd}</strong>${icone("fleche", 14)}<strong>${r.ha}</strong></span>
+    <span class="pv-num"><span>${icone("train", 14)} ${echapper(r.numero)}</span><small>vers ${echapper(d?.destination ?? "?")}</small></span>
+    <span class="pv-fiab">${fiabilite(niv, (sp?.jours ?? 0) < 10)}</span>
+    <span class="pv-pct" data-info="ponctualite" data-periode="${echapper(libPeriode())}">${sp ? pct(sp.ponct, 0) : "–"}<small>à l’heure</small></span>
+    ${prev[r.numero] ? `<span class="pv-risque">${badgeRisque(prev[r.numero], true)}</span>` : ""}
+  </a>`;
+}
+function rendrePourVous() {
+  const e = lireEspace(), box = document.getElementById("pv-corps");
+  if (!e.trajets.length) {
+    box.innerHTML = `<div class="pv-vide">${sticker("favori", 76)}<div><strong>Enregistrez votre trajet habituel</strong>
+      <p>Le site vous proposera directement les trains qui correspondent, avec leur fiabilité.</p>
+      <a class="bouton" href="espace.html#trajets">${icone("etoile", 16)} Ajouter mon trajet</a></div></div>`;
+    return;
+  }
+  box.innerHTML = e.trajets.slice(0, 3).map((t) => {
+    const l = trainsPourTrajet(t), prox = aProximite(t, new Set(l.map((x) => x.numero)));
+    return `<div class="pv-trajet">
+      <div class="pv-tete">${t.principal ? `<span class="pv-etoile">★</span>` : ""}<strong>${echapper(t.nom || `${t.dep.nom} → ${t.arr.nom}`)}</strong>
+        <span class="petit">${echapper(t.dep.nom)} → ${echapper(t.arr.nom)}${t.heure ? ` · arrivée avant ${t.heure}` : " · prochains départs"}</span></div>
+      ${l.length ? `<div class="pv-liste">${l.map(lignePourVous).join("")}</div>` : `<p class="vide">Aucun train direct trouvé dans les 2 heures avant ${t.heure || "maintenant"}.</p>`}
+      ${prox.length ? `<p class="pv-prox"><span>${icone("cible", 14)} Passent aussi par ${echapper(t.dep.nom)} vers cette heure :</span> ${prox.map((p) => `<a href="train.html?n=${encodeURIComponent(p.numero)}">${p.h} · ${echapper(p.numero)} <small>→ ${echapper(p.vers)}</small></a>`).join("")}</p>` : ""}
+    </div>`;
+  }).join("") + `<p class="petit"><a href="espace.html#trajets">Modifier mes trajets dans Mon espace</a></p>`;
+}
+
+// ---- Podiums ----
+function rendrePodiums() {
+  const liste = numeros().map((n) => ({ n, f: ficheDe(n), sp: surPeriode(n) })).filter((x) => x.sp && x.sp.jours >= 2);
+  const panneau = (titre, ico, coul, items, val, expli) => `<article class="podium" style="--pc:${coul}">
+    <header><span class="podium-ico">${icone(ico, 20)}</span><div><h3>${titre}</h3><p>${expli}</p></div></header>
+    <ol>${items.map((x, i) => `<li><a href="train.html?n=${encodeURIComponent(x.n)}">
+      <span class="rang r${i + 1}">${i + 1}</span>
+      <span class="pd-id"><strong>${x.f?.heure_depart ?? ""} · ${echapper(x.n)}</strong><small>${echapper(x.f?.origine ?? "?")} → ${echapper(x.f?.destination ?? "?")}</small></span>
+      <span class="pd-val">${val(x)}</span></a></li>`).join("") || `<li class="vide">Pas encore assez de jours mesurés.</li>`}</ol></article>`;
+  const pire = [...liste].sort((a, b) => a.sp.ponct - b.sp.ponct || b.sp.retard - a.sp.retard).slice(0, 5);
+  const meilleur = [...liste].sort((a, b) => b.sp.ponct - a.sp.ponct || a.sp.retard - b.sp.retard).slice(0, 5);
+  const retard = [...liste].sort((a, b) => b.sp.retard - a.sp.retard).slice(0, 5);
+  const supp = numeros().map((n) => ({ n, f: ficheDe(n), sp: surPeriode(n) })).filter((x) => x.f?.suppression > 0).sort((a, b) => b.f.suppression - a.f.suppression).slice(0, 5);
+  const barre = (v, c) => `<span class="pd-barre"><i style="width:${Math.max(4, v)}%;background:${c}"></i></span>`;
+  document.getElementById("podiums-corps").innerHTML =
+    panneau("Les plus en retard", "alerte", "#b83232", pire, (x) => `${barre(x.sp.ponct, "#b83232")}<b>${pct(x.sp.ponct, 0)}</b>`, "Taux à l’heure le plus bas") +
+    panneau("Les plus fiables", "trophee", "#2e7d4f", meilleur, (x) => `${barre(x.sp.ponct, "#2e7d4f")}<b>${pct(x.sp.ponct, 0)}</b>`, "Taux à l’heure le plus haut") +
+    panneau("Plus gros retards", "horloge", "#c2410c", retard, (x) => `<b>${minSec(x.sp.retard)}</b>`, "Retard moyen par arrêt le plus élevé") +
+    panneau("Les plus supprimés", "supprime", "#7c3aed", supp, (x) => `<b>${pct(x.f.suppression, 1)}</b>`, "Part d’arrêts supprimés (depuis le début)");
+}
+
+// ---- Répartition par niveau de fiabilité ----
+function rendreRepartition() {
+  const compte = Object.fromEntries(NIV_ORDRE.map((n) => [n, 0]));
+  let total = 0;
+  for (const n of numeros()) { const sp = surPeriode(n); if (!sp) continue; compte[niveauDe(sp.ponct)]++; total++; }
+  if (!total) { document.getElementById("rep-corps").innerHTML = `<p class="vide">Pas encore de données sur cette période.</p>`; return; }
+  const ok = compte.A + compte.B;
+  document.getElementById("rep-corps").innerHTML = `
+    <p class="rep-phrase"><strong>${Math.round(ok / total * 100)} %</strong> des trains sont fiables ou très fiables ${libPeriode()} (${ok} sur ${total}).</p>
+    <div class="rep-barre" role="img" aria-label="Répartition des trains par niveau de fiabilité">
+      ${NIV_ORDRE.filter((n) => compte[n]).map((n) => `<button type="button" data-niv="${n}" style="flex:${compte[n]};background:${COUL_NIV[n]}" title="${NIVEAUX_FIAB[n]} : ${compte[n]} trains — cliquer pour les afficher">${compte[n] / total > .06 ? compte[n] : ""}</button>`).join("")}
+    </div>
+    <div class="rep-legende">${NIV_ORDRE.map((n) => `<button type="button" data-niv="${n}">${fiabilite(n)}<b>${compte[n]}</b> train${compte[n] > 1 ? "s" : ""}</button>`).join("")}</div>
+    <p class="petit">Cliquez sur une couleur pour afficher ces trains dans la recherche ci-dessous.</p>`;
+  document.querySelectorAll("#rep-corps [data-niv]").forEach((b) => b.addEventListener("click", () => {
+    niveauxActifs = new Set([b.dataset.niv]); rendrePuces(); rendre();
+    document.getElementById("recherche").scrollIntoView({ behavior: "smooth" });
+  }));
+}
+
+// ---- Recherche filtrée ----
+function rendrePuces() {
+  document.getElementById("f-niveau").innerHTML = `<span class="petit">Fiabilité :</span>` + NIV_ORDRE.map((n) =>
+    `<button type="button" data-n="${n}" aria-pressed="${niveauxActifs.has(n)}">${fiabilite(n)}</button>`).join("");
+  document.querySelectorAll("#f-niveau [data-n]").forEach((b) => b.addEventListener("click", () => {
+    niveauxActifs.has(b.dataset.n) ? niveauxActifs.delete(b.dataset.n) : niveauxActifs.add(b.dataset.n); rendrePuces(); rendre();
+  }));
+}
+function dansMoment(h, m) {
+  const x = minutes(h); if (x == null) return false;
+  return m === "matin" ? x >= 300 && x < 600 : m === "journee" ? x >= 600 && x < 960 : m === "soir" ? x >= 960 && x < 1260 : x >= 1260 || x < 300;
+}
+function rendre() {
+  const filtre = q.value.trim(), g = document.getElementById("f-gare").value, mom = document.getElementById("f-moment").value;
+  const actif = filtre || g || mom || niveauxActifs.size || toutAfficher;
+  let l = donnees.filter((d) => d.type_jour === tj.value && (!filtre || d.numero.includes(filtre))
+    && (!g || (arrets[d.numero] ?? []).some((a) => a.gare_id === g))
+    && (!mom || dansMoment(d.heure_depart, mom))
+    && (!niveauxActifs.size || niveauxActifs.has(niveauDe(surPeriode(d.numero)?.ponct ?? d.ponctualite))));
+  const p = (d) => surPeriode(d.numero)?.ponct ?? d.ponctualite;
+  if (tri.value === "heure") l.sort((a, b) => (a.heure_depart ?? "").localeCompare(b.heure_depart ?? ""));
+  if (tri.value === "pire") l.sort((a, b) => p(a) - p(b));
+  if (tri.value === "meilleur") l.sort((a, b) => p(b) - p(a));
+  if (tri.value === "retard") l.sort((a, b) => (surPeriode(b.numero)?.retard ?? 0) - (surPeriode(a.numero)?.retard ?? 0));
+  if (tri.value === "risque") l.sort((a, b) => (prev[b.numero]?.niveau === "inconnu" ? -1 : prev[b.numero]?.risque ?? -1) - (prev[a.numero]?.niveau === "inconnu" ? -1 : prev[a.numero]?.risque ?? -1));
+  const vt = document.getElementById("voir-tout");
+  if (!actif) {
+    compte.textContent = "";
+    corps.innerHTML = "";
+    vt.innerHTML = `<div class="invite-recherche">${icone("loupe", 22)}<span>Tapez un numéro ou choisissez un filtre pour afficher les fiches.</span>
+      <button type="button" class="bouton secondaire" id="btn-tout">Voir les ${l.length} trains</button></div>`;
+    document.getElementById("btn-tout").onclick = () => { toutAfficher = true; rendre(); };
+    return;
+  }
+  vt.innerHTML = "";
+  compte.textContent = l.length ? `${l.length} train${l.length > 1 ? "s" : ""} trouvé${l.length > 1 ? "s" : ""}${l.length > MAX_CARTES ? ` · ${MAX_CARTES} premiers affichés` : ""}` : "";
+  corps.innerHTML = l.slice(0, MAX_CARTES).map(carteTrain).join("") || `<p class="vide">Aucun train ne correspond à ces filtres.</p>`;
+}
+
+function toutRendre() {
+  document.querySelectorAll(".periode-lib").forEach((x) => (x.textContent = libPeriode()));
+  rendrePourVous(); rendrePodiums(); rendreRepartition(); rendre();
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   tj.value = typeJourDe();
-  const [stats, jours, pr] = await Promise.allSettled([api("stats_trains?select=*&limit=5000"), lignesPaginees("stats_trains_jours?select=numero,jour,ponctualite&order=numero,jour"), previsions()]);
+  rendrePuces();
+  const [stats, jours, pr, ar, lg] = await Promise.allSettled([
+    api("stats_trains?select=*&limit=5000"),
+    lignesPaginees("stats_trains_jours?select=numero,jour,ponctualite,retard_moyen_s&order=numero,jour"),
+    previsions(),
+    lignesPaginees("stats_trains_gares?select=numero,gare_id,gare,heure&order=numero,heure"),
+    listeGares(),
+  ]);
   prev = pr.value ?? {};
   donnees = stats.value ?? [];
   for (const j of jours.value ?? []) (tendances[j.numero] ??= []).push(j);
-  [q, tj, tri].forEach((el) => el.addEventListener("input", rendre));
-  rendre();
+  for (const a of ar.value ?? []) (arrets[a.numero] ??= []).push(a);
+  gares = lg.value ?? [];
+  document.getElementById("f-gare").insertAdjacentHTML("beforeend", gares.map((g) => `<option value="${g.id}">${echapper(g.nom)}</option>`).join(""));
+  const pref = trajetPrincipal();
+  document.querySelectorAll(".choix-periode [data-p]").forEach((b) => b.addEventListener("click", () => {
+    periode = Number(b.dataset.p);
+    document.querySelectorAll(".choix-periode [data-p]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    toutRendre();
+  }));
+  [q, tj, tri, document.getElementById("f-gare"), document.getElementById("f-moment")].forEach((el) => el.addEventListener("input", rendre));
+  toutRendre();
+  addEventListener("espace-maj", rendrePourVous);
 });
 </script>
 </body>

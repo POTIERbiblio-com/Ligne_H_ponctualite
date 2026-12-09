@@ -11,76 +11,120 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/stickers.js" defer></script>
   <script src="assets/espace.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>Analyse qualité</h1>
-  <p class="chapo">La ponctualité de la Ligne H vue comme un procédé industriel. Est-elle stable ou dérive-t-elle ? Où et quand se concentrent les retards ? Les méthodes sont celles de la maîtrise statistique des procédés (MSP) et de l'amélioration continue.</p>
+  <section class="hero-qualite">
+    <div class="hq-texte">
+      <h1>Analyse qualité</h1>
+      <p class="chapo">On surveille la Ligne H comme une machine en usine : <strong>fonctionne-t-elle normalement ?</strong> <strong>Où sont les problèmes ?</strong> Pas besoin de connaître le vocabulaire : chaque graphique commence par une phrase « Ce qu’il faut retenir ».</p>
+    </div>
+    <div class="hq-illu" id="hq-illu"></div>
+  </section>
 
-  <div class="grille" id="kpis"></div>
+  <section class="meteo-ligne" id="meteo-ligne">
+    <div class="ml-verdict" id="verdict"><p class="vide">Chargement…</p></div>
+    <div class="ml-tuiles" id="tuiles"></div>
+  </section>
   <div id="avert"></div>
 
-  <h2>1. Carte de contrôle p : part de passages en retard ou supprimés</h2>
-  <section class="carte">
+  <nav class="sommaire-qualite" aria-label="Les outils de la page">
+    <a href="#s1" style="--sc:#1648ae"><b>1</b>Jours normaux ou pas ?</a>
+    <a href="#s2" style="--sc:#7c3aed"><b>2</b>Le retard change-t-il ?</a>
+    <a href="#s3" style="--sc:#c2410c"><b>3</b>Où agir en premier ?</a>
+    <a href="#s4" style="--sc:#0f766e"><b>4</b>Et la pluie ?</a>
+    <a href="#s5" style="--sc:#5d6576"><b>5</b>Et les chiffres officiels ?</a>
+  </nav>
+
+  <section class="carte bloc-couleur bc-bleu outil-q" id="s1">
+    <h2><span class="num-q">1</span>Chaque jour, la ligne a-t-elle fonctionné normalement ?</h2>
+    <p class="nom-tech">Outil qualité : <strong>carte de contrôle p</strong> (maîtrise statistique des procédés)</p>
+    <div class="a-retenir" id="lecture-p"></div>
     <div class="graphe"><canvas id="gp"></canvas></div>
-    <p class="petit">Chaque point est une journée complète. La ligne centrale est la moyenne de la période. Les limites de contrôle (± 3 écarts-types, ajustées au nombre de passages du jour) délimitent la variation « normale ». Un point au-dessus de la limite haute signale une <strong>cause spéciale</strong> : incident, grève, intempérie… à rechercher.</p>
-    <div id="lecture-p"></div>
+    <div class="comment-lire"><strong>Comment lire :</strong>
+      <span><i class="pt-l" style="background:#1648ae"></i>un point = un jour</span>
+      <span><i class="zone-l"></i>zone verte = variation normale</span>
+      <span><i class="pt-l" style="background:#b83232"></i>point rouge = jour anormal (incident, grève, météo…)</span>
+      <span>plus le point est <strong>haut</strong>, plus il y a eu de retards</span></div>
   </section>
 
-  <h2>2. Carte de contrôle X-mR : retard moyen journalier</h2>
-  <section class="carte">
+  <section class="carte bloc-couleur bc-violet outil-q" id="s2">
+    <h2><span class="num-q">2</span>Le retard moyen change-t-il dans le temps ?</h2>
+    <p class="nom-tech">Outil qualité : <strong>carte de contrôle X-mR</strong> (valeurs individuelles et étendues mobiles)</p>
+    <div class="a-retenir" id="lecture-x"></div>
     <div class="graphe"><canvas id="gx"></canvas></div>
-    <p class="petit">Carte des valeurs individuelles et des étendues mobiles : limites = moyenne ± 2,66 × étendue mobile moyenne. Une série de 8 jours consécutifs du même côté de la moyenne indique un <strong>changement durable</strong> (nouvelle grille horaire, travaux…).</p>
-    <div id="lecture-x"></div>
+    <div class="comment-lire"><strong>Comment lire :</strong>
+      <span><i class="pt-l" style="background:#7c3aed"></i>un point = le retard moyen d’un jour</span>
+      <span><i class="zone-l"></i>zone verte = normal</span>
+      <span>8 jours de suite au-dessus du trait vert = la ligne s’est durablement dégradée</span></div>
   </section>
 
-  <h2>3. Pareto des gares</h2>
-  <section class="carte">
+  <section class="carte bloc-couleur bc-orange outil-q" id="s3">
+    <h2><span class="num-q">3</span>Où agir en premier ? Les gares qui concentrent les retards</h2>
+    <p class="nom-tech">Outil qualité : <strong>diagramme de Pareto</strong> (règle des 80/20)</p>
+    <div class="a-retenir" id="lecture-par"></div>
     <div class="graphe"><canvas id="gpar"></canvas></div>
-    <p class="petit">Nombre de passages en retard de 5 min ou plus ou supprimés, par gare, avec le cumul en %. La règle des 80/20 permet de repérer les quelques gares qui concentrent l'essentiel des problèmes.</p>
+    <div class="comment-lire"><strong>Comment lire :</strong>
+      <span><i class="pt-l" style="background:#c2410c;border-radius:3px"></i>gares prioritaires (80 % des retards)</span>
+      <span><i class="pt-l" style="background:#b9c3d1;border-radius:3px"></i>autres gares</span>
+      <span><i class="pt-l" style="background:#e8a400"></i>courbe = total cumulé en %</span></div>
   </section>
 
-  <h2>4. Effet de la météo</h2>
-  <section class="carte">
-    <div class="table-defile"><table><thead><tr><th>Pluie dans l'heure</th><th>Passages</th><th>Ponctualité</th><th>Retard moyen</th></tr></thead><tbody id="meteo"></tbody></table></div>
-    <p class="petit">La ponctualité heure par heure est sur la page <a href="indicateurs.html">Indicateurs</a> (carte de chaleur). Météo horaire à Ermont - Eaubonne (Open-Meteo), croisée avec chaque passage. L'écart ne devient significatif qu'après plusieurs épisodes de pluie.</p>
+  <section class="carte bloc-couleur bc-vert outil-q" id="s4">
+    <h2><span class="num-q">4</span>Y a-t-il plus de retards quand il pleut ?</h2>
+    <p class="nom-tech">Outil qualité : <strong>analyse d’un facteur</strong> (météo horaire croisée avec chaque passage)</p>
+    <div class="a-retenir" id="lecture-meteo"></div>
+    <div class="barres-meteo" id="meteo-visuel"></div>
+    <details class="petit"><summary>Voir le tableau chiffré</summary>
+      <div class="table-defile"><table><thead><tr><th>Pluie dans l’heure</th><th>Passages</th><th>À l’heure</th><th>Retard moyen</th></tr></thead><tbody id="meteo"></tbody></table></div></details>
+    <p class="petit">Météo horaire à Ermont - Eaubonne (Open-Meteo). Il faut plusieurs épisodes de pluie pour que l’écart soit fiable.</p>
   </section>
 
-  <h2>5. Ponctualité officielle et mesures Ponctu'H</h2>
-  <section class="carte">
+  <section class="carte bloc-couleur outil-q" id="s5" style="--bc:#5d6576">
+    <h2><span class="num-q">5</span>Nos mesures comparées aux chiffres officiels</h2>
+    <p class="nom-tech">Outil qualité : <strong>comparaison à une référence</strong></p>
+    <div class="a-retenir" id="lecture-of"></div>
     <div class="graphe"><canvas id="gof"></canvas></div>
-    <div id="lecture-of"></div>
-    <p class="petit">Courbe : ponctualité mensuelle officielle de la Ligne H publiée par SNCF Voyageurs (part des <strong>voyageurs</strong> arrivés avec moins de 5 min de retard). Points : ponctualité mesurée par Ponctu'H (part des <strong>passages en gare</strong> à moins de 5 min). Les deux indicateurs ne se calculent pas de la même façon : l'intérêt est de comparer leurs tendances, pas leurs valeurs exactes.</p>
+    <div class="comment-lire"><strong>Comment lire :</strong>
+      <span><i class="pt-l" style="background:#8a8f99"></i>courbe grise = chiffre officiel publié par SNCF Voyageurs (part des <strong>voyageurs</strong> à l’heure)</span>
+      <span><i class="pt-l" style="background:#1648ae"></i>gros point bleu = mesure Ponctu’H (part des <strong>passages en gare</strong> à l’heure)</span>
+      <span>Les deux ne se calculent pas pareil : on compare surtout leurs tendances.</span></div>
+  </section>
+
+  <section class="lexique-qualite">
+    <h2>Les mots de la qualité, simplement</h2>
+    <div class="lq-grille">
+      <article style="--lc:#1648ae"><span data-ico="courbe"></span><h3>Carte de contrôle</h3><p>Un graphique avec une « zone normale ». Tant que les points restent dedans, rien d’anormal. Un point qui sort = un problème à expliquer.</p></article>
+      <article style="--lc:#b83232"><span data-ico="alerte"></span><h3>Cause spéciale</h3><p>Un événement inhabituel (panne, grève, tempête) qui fait sortir un jour de la zone normale. On cherche ce qui s’est passé ce jour-là.</p></article>
+      <article style="--lc:#c2410c"><span data-ico="cible"></span><h3>Pareto (80/20)</h3><p>Souvent, peu de causes font la majorité des problèmes. On classe du plus grand au plus petit pour savoir où agir d’abord.</p></article>
+      <article style="--lc:#0f766e"><span data-ico="regle"></span><h3>MSP</h3><p>Maîtrise statistique des procédés : surveiller un processus avec des chiffres pour réagir avant que la qualité se dégrade.</p></article>
+      <article style="--lc:#7c3aed"><span data-ico="horloge"></span><h3>Ponctualité</h3><p>Part des passages avec moins de 5 min de retard. Un train supprimé compte comme en retard.</p></article>
+      <article style="--lc:#c98d00"><span data-ico="fleche"></span><h3>Amélioration continue</h3><p>Mesurer, comprendre, agir, vérifier… et recommencer. C’est la logique de ce site.</p></article>
+    </div>
   </section>
 </main>
 
 <script>
-const C = { bleu: "#1f4e79", rouge: "#b83232", gris: "#8a8f99", vert: "#2e7d4f", orange: "#b7791f" };
+const C = { bleu: "#1648ae", rouge: "#b83232", gris: "#8a8f99", vert: "#2e7d4f", orange: "#e8a400", violet: "#7c3aed", brique: "#c2410c" };
 const fmtJour = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const retenir = (el, niveau, texte) => { el.className = `a-retenir ar-${niveau}`; el.innerHTML = `<span class="ar-ico">${icone(niveau === "ok" ? "ok" : niveau === "ko" ? "alerte" : "info", 20)}</span><div><strong>Ce qu’il faut retenir</strong><p>${texte}</p></div>`; };
 
 document.addEventListener("DOMContentLoaded", async () => {
+  document.querySelectorAll(".lq-grille [data-ico]").forEach((x) => { x.innerHTML = icone(x.dataset.ico, 20); });
+  document.getElementById("hq-illu").innerHTML = sticker("semaine", 120);
   const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
-  const [jours, garesS, tranches, meteo] = await Promise.all([
-    api("stats_jours?order=jour"), api("stats_gares"), api("stats_tranches?order=heure"), api("stats_meteo"),
-  ]);
+  const [jours, garesS, meteo] = await Promise.all([api("stats_jours?order=jour"), api("stats_gares"), api("stats_meteo")]);
 
-  // Indicateurs globaux
   const tot = jours.reduce((a, j) => ({ nb: a.nb + j.nb, r: a.r + j.nb_retard, s: a.s + j.nb_supprime,
     rs: a.rs + (j.retard_moyen_s ?? 0) * (j.nb - j.nb_supprime) }), { nb: 0, r: 0, s: 0, rs: 0 });
-  kpis.innerHTML = `
-    <div class="kpi"><div class="val">${pct(100 * (tot.nb - tot.r - tot.s) / (tot.nb || 1))}</div><div class="lib">ponctualité globale (moins de 5 min)</div></div>
-    <div class="kpi"><div class="val">${minSec(tot.rs / ((tot.nb - tot.s) || 1))}</div><div class="lib">retard moyen par passage</div></div>
-    <div class="kpi"><div class="val">${pct(100 * tot.s / (tot.nb || 1))}</div><div class="lib">arrêts supprimés</div></div>
-    <div class="kpi"><div class="val">${tot.nb.toLocaleString("fr-FR")}</div><div class="lib">passages analysés sur ${jours.length} jour(s)</div></div>`;
-
-  // Seules les journées terminées entrent dans les cartes de contrôle
+  const ponctG = 100 * (tot.nb - tot.r - tot.s) / (tot.nb || 1);
   const complets = jours.filter((j) => j.jour < auj);
   if (complets.length < 20) {
-    avert.innerHTML = `<div class="carte alerte" style="margin-top:18px">Collecte démarrée le 6 décembre 2026 : ${complets.length} journée(s) complète(s) pour l'instant.
-      Les limites de contrôle se stabilisent après une vingtaine de journées ; avant cela, elles sont indicatives.</div>`;
+    avert.innerHTML = `<div class="info-collecte">${icone("calendrier", 18)} <span>Collecte démarrée le 6 décembre 2026 : <strong>${complets.length} journée${complets.length > 1 ? "s" : ""} complète${complets.length > 1 ? "s" : ""}</strong> pour l’instant. Les « zones normales » deviennent fiables après une vingtaine de jours.</span></div>`;
   }
 
   // 1. Carte p
@@ -89,10 +133,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const lsc = complets.map((j) => 100 * (pbar + 3 * Math.sqrt(pbar * (1 - pbar) / j.nb)));
   const lic = complets.map((j) => 100 * Math.max(0, pbar - 3 * Math.sqrt(pbar * (1 - pbar) / j.nb)));
   const horsP = complets.filter((_, i) => 100 * p[i] > lsc[i]);
-  carte(gp, complets.map((j) => fmtJour(j.jour)), p.map((x) => 100 * x), 100 * pbar, lsc, lic, "% en retard ou supprimés");
-  if (complets.length) lecture(document.getElementById("lecture-p"), horsP.length
-    ? `${horsP.length} journée(s) hors contrôle : ${horsP.map((j) => fmtJour(j.jour)).join(", ")}. À rapprocher des incidents et de la météo de ces jours-là.`
-    : "Aucune journée hors contrôle : la ponctualité varie dans ses limites habituelles.");
+  carte(gp, complets.map((j) => fmtJour(j.jour)), p.map((x) => 100 * x), 100 * pbar, lsc, lic, "% de passages en retard ou supprimés", C.bleu);
+  if (complets.length) retenir(document.getElementById("lecture-p"), horsP.length ? "ko" : "ok", horsP.length
+    ? `<strong>${horsP.length} jour${horsP.length > 1 ? "s" : ""} anormal${horsP.length > 1 ? "aux" : ""}</strong> : ${horsP.map((j) => fmtJour(j.jour)).join(", ")}. Ces jours-là, il s’est passé quelque chose d’inhabituel (incident, météo…). Les autres jours, en moyenne ${pct(100 * pbar, 0)} des passages sont en retard ou supprimés.`
+    : `Tous les jours sont restés dans la zone normale : en moyenne, <strong>${pct(100 * pbar, 0)}</strong> des passages sont en retard ou supprimés, sans journée exceptionnelle.`);
+  else retenir(document.getElementById("lecture-p"), "info", "Il faut au moins une journée complète pour tracer ce graphique.");
 
   // 2. Carte X-mR
   const x = complets.map((j) => Number(j.retard_moyen_s ?? 0));
@@ -100,41 +145,76 @@ document.addEventListener("DOMContentLoaded", async () => {
   const mr = x.slice(1).map((v, i) => Math.abs(v - x[i]));
   const mrbar = mr.reduce((a, b) => a + b, 0) / (mr.length || 1);
   const lscX = xbar + 2.66 * mrbar, licX = Math.max(0, xbar - 2.66 * mrbar);
-  carte(gx, complets.map((j) => fmtJour(j.jour)), x, xbar, x.map(() => lscX), x.map(() => licX), "retard moyen (s)");
+  carte(gx, complets.map((j) => fmtJour(j.jour)), x, xbar, x.map(() => lscX), x.map(() => licX), "retard moyen (secondes)", C.violet);
   let serie = 0, maxSerie = 0, cote = 0;
   x.forEach((v) => { const c = Math.sign(v - xbar); serie = c && c === cote ? serie + 1 : 1; cote = c; maxSerie = Math.max(maxSerie, serie); });
-  if (complets.length > 1) lecture(document.getElementById("lecture-x"),
-    `Moyenne ${minSec(xbar)}, limites ${minSec(licX)} – ${minSec(lscX)}. ` +
-    (x.some((v) => v > lscX) ? "Au moins une journée dépasse la limite haute. " : "") +
-    (maxSerie >= 8 ? "Série de 8 jours ou plus du même côté de la moyenne : le niveau de retard a changé durablement." : "Pas de dérive durable détectée."));
+  const depasse = x.some((v) => v > lscX);
+  if (complets.length > 1) retenir(document.getElementById("lecture-x"), depasse || maxSerie >= 8 ? "ko" : "ok",
+    `Un jour normal, le retard moyen est d’environ <strong>${minSec(xbar)}</strong> par arrêt (entre ${minSec(licX)} et ${minSec(lscX)}). ` +
+    (depasse ? "Au moins un jour a été nettement pire que d’habitude. " : "") +
+    (maxSerie >= 8 ? "Depuis 8 jours ou plus, le retard reste du même côté : la situation a changé durablement." : "Pas de dégradation durable."));
+  else retenir(document.getElementById("lecture-x"), "info", "Il faut au moins deux journées complètes pour tracer ce graphique.");
 
-  // 3. Pareto des gares
+  // 3. Pareto
   const par = garesS.map((g) => ({ nom: g.gare, v: g.nb_retard + g.nb_supprime })).filter((g) => g.v > 0).sort((a, b) => b.v - a.v).slice(0, 15);
   const total = par.reduce((a, g) => a + g.v, 0);
-  let cumul = 0;
+  let cumul = 0; const cum = par.map((g) => (cumul += g.v, 100 * cumul / (total || 1)));
+  const nb80 = Math.max(1, cum.findIndex((c) => c >= 80) + 1);
   new Chart(gpar, {
     data: { labels: par.map((g) => g.nom), datasets: [
-      { type: "bar", label: "Passages en retard ou supprimés", data: par.map((g) => g.v), backgroundColor: C.bleu, yAxisID: "y" },
-      { type: "line", label: "Cumul %", data: par.map((g) => (cumul += g.v, 100 * cumul / total)), borderColor: C.orange, backgroundColor: C.orange, yAxisID: "y2", tension: 0.2 },
+      { type: "bar", label: "Passages en retard ou supprimés", data: par.map((g) => g.v), backgroundColor: par.map((_, i) => i < nb80 ? C.brique : "#b9c3d1"), borderRadius: 6, yAxisID: "y" },
+      { type: "line", label: "Total cumulé (%)", data: cum, borderColor: C.orange, backgroundColor: C.orange, yAxisID: "y2", tension: 0.2 },
     ] },
-    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true }, y2: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + " %" } } } },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: "passages en retard" } }, y2: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + " %" } } } },
   });
+  if (par.length) retenir(document.getElementById("lecture-par"), "info", `<strong>${nb80} gare${nb80 > 1 ? "s" : ""} sur ${par.length}</strong> (en orange) concentrent 80 % des retards : ${par.slice(0, Math.min(nb80, 4)).map((g) => echapper(g.nom)).join(", ")}${nb80 > 4 ? "…" : ""}. C’est là qu’une action aurait le plus d’effet.`);
 
-  // 5. Météo
+  // 4. Météo
   const ordre = ["sec", "pluie faible", "pluie forte", "inconnu"];
+  const icoM = { sec: "soleil", "pluie faible": "nuage", "pluie forte": "nuage", inconnu: "info" };
   meteo.sort((a, b) => ordre.indexOf(a.pluie) - ordre.indexOf(b.pluie));
-  officielle();
   document.getElementById("meteo").innerHTML = meteo.map((m) => `<tr><td>${echapper(m.pluie)}</td><td>${m.nb.toLocaleString("fr-FR")}</td><td>${pct(m.ponctualite)}</td><td>${minSec(m.retard_moyen_s)}</td></tr>`).join("");
+  document.getElementById("meteo-visuel").innerHTML = meteo.filter((m) => m.pluie !== "inconnu").map((m) => `<div class="bm-ligne bm-${m.pluie.replace(" ", "-")}">
+    <span class="bm-ico">${icone(icoM[m.pluie], 22)}</span><span class="bm-lib">${m.pluie === "sec" ? "Temps sec" : m.pluie === "pluie faible" ? "Pluie faible" : "Forte pluie"}<small>${m.nb.toLocaleString("fr-FR")} passages</small></span>
+    <span class="bm-barre"><i style="width:${m.ponctualite}%"></i></span><strong>${pct(m.ponctualite, 0)}</strong><small class="bm-r">à l’heure</small></div>`).join("") || `<p class="vide">Pas encore de données météo croisées.</p>`;
+  const sec = meteo.find((m) => m.pluie === "sec"), pl = meteo.filter((m) => m.pluie.startsWith("pluie"));
+  if (sec && pl.length) {
+    const nbP = pl.reduce((a, m) => a + m.nb, 0), pP = pl.reduce((a, m) => a + m.ponctualite * m.nb, 0) / nbP, ecart = sec.ponctualite - pP;
+    retenir(document.getElementById("lecture-meteo"), ecart > 2 ? "ko" : "ok", ecart > 2
+      ? `Quand il pleut, la ponctualité baisse de <strong>${ecart.toFixed(1).replace(".", ",")} points</strong> (${pct(pP, 0)} contre ${pct(sec.ponctualite, 0)} par temps sec).`
+      : `Pour l’instant, la pluie ne change presque rien : ${pct(pP, 0)} à l’heure sous la pluie, ${pct(sec.ponctualite, 0)} par temps sec.`);
+  } else retenir(document.getElementById("lecture-meteo"), "info", "Pas encore assez d’heures de pluie pour comparer.");
+
+  // Résumé en un coup d’œil
+  const derniers = complets.slice(-7), p7 = derniers.length ? 100 * derniers.reduce((a, j) => a + j.nb - j.nb_retard - j.nb_supprime, 0) / derniers.reduce((a, j) => a + j.nb, 0) : ponctG;
+  const niveau = horsP.length > 2 || p7 < 85 ? "ko" : horsP.length || p7 < 92 ? "moyen" : "ok";
+  const sur10 = Math.round(p7 / 10);
+  document.getElementById("verdict").innerHTML = `<div class="feu feu-${niveau}"><i></i><i></i><i></i></div>
+    <div><span class="ml-sur">La ligne en ce moment</span><h2>${{ ok: "Tout va bien", moyen: "À surveiller", ko: "La ligne souffre" }[niveau]}</h2>
+    <p>${{ ok: "La ponctualité est bonne et stable.", moyen: "Quelques jours difficiles ou une ponctualité un peu basse.", ko: "Plusieurs jours anormaux ou une ponctualité faible." }[niveau]} Calculé sur ${derniers.length || jours.length} jour${(derniers.length || jours.length) > 1 ? "s" : ""}.</p></div>`;
+  document.getElementById("tuiles").innerHTML = `
+    <div class="ml-tuile" style="--tc:#2e7d4f" data-info="ponctualite" data-periode="7 derniers jours complets"><span class="mlt-tit">Sur 10 passages</span>
+      <div class="dix-trains">${Array.from({ length: 10 }, (_, i) => `<span class="${i < sur10 ? "ok" : "ko"}">${icone("train", 16)}</span>`).join("")}</div>
+      <strong>${sur10} à l’heure</strong></div>
+    <div class="ml-tuile" style="--tc:#b83232"><span class="mlt-tit">Jours anormaux</span>
+      <div class="points-jours">${complets.slice(-21).map((j) => `<i class="${horsP.includes(j) ? "ko" : "ok"}" title="${fmtJour(j.jour)}"></i>`).join("")}</div>
+      <strong>${horsP.length} sur ${complets.length}</strong></div>
+    <div class="ml-tuile" style="--tc:#c2410c"><span class="mlt-tit">Gare la plus touchée</span>
+      <span class="mlt-gros">${icone("gare", 22)}</span><strong>${echapper(par[0]?.nom ?? "–")}</strong><small>${par[0] ? `${pct(100 * par[0].v / total, 0)} des retards` : ""}</small></div>
+    <div class="ml-tuile" style="--tc:#7c3aed" data-info="retard_moyen" data-periode="depuis le début des mesures"><span class="mlt-tit">Retard moyen</span>
+      <span class="mlt-gros">${icone("horloge", 22)}</span><strong>${minSec(tot.rs / ((tot.nb - tot.s) || 1))}</strong><small>par arrêt</small></div>`;
+
+  officielle();
 });
 
-function carte(canvas, labels, valeurs, centre, lsc, lic, titre) {
+function carte(canvas, labels, valeurs, centre, lsc, lic, titre, couleur) {
   new Chart(canvas, { type: "line",
     data: { labels, datasets: [
-      { label: titre, data: valeurs, borderColor: C.bleu, backgroundColor: valeurs.map((v, i) => v > lsc[i] || v < lic[i] ? C.rouge : C.bleu), pointRadius: 4, tension: 0 },
-      { label: "Moyenne", data: labels.map(() => centre), borderColor: C.vert, borderDash: [6, 4], pointRadius: 0 },
-      { label: "Limite haute", data: lsc, borderColor: C.rouge, borderDash: [3, 3], pointRadius: 0, stepped: true },
-      { label: "Limite basse", data: lic, borderColor: C.rouge, borderDash: [3, 3], pointRadius: 0, stepped: true } ] },
-    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+      { label: titre, data: valeurs, borderColor: couleur, backgroundColor: valeurs.map((v, i) => v > lsc[i] ? C.rouge : v < lic[i] ? C.vert : couleur), pointRadius: valeurs.map((v, i) => v > lsc[i] || v < lic[i] ? 8 : 5), tension: 0, order: 0 },
+      { label: "Moyenne", data: labels.map(() => centre), borderColor: C.vert, borderDash: [6, 4], pointRadius: 0, order: 1 },
+      { label: "Limite haute", data: lsc, borderColor: "#9ccfae", pointRadius: 0, stepped: true, fill: "+1", backgroundColor: "#2e7d4f1f", order: 2 },
+      { label: "Limite basse", data: lic, borderColor: "#9ccfae", pointRadius: 0, stepped: true, order: 3 } ] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: titre } } } } });
 }
 async function officielle() {
   const [off, mes] = await Promise.all([api("regularite_officielle?ligne=eq.H&order=mois"), api("stats_mois?order=mois")]);
@@ -146,15 +226,14 @@ async function officielle() {
   new Chart(gof, { type: "line",
     data: { labels: mois.map(lib), datasets: [
       { label: "Officielle SNCF (voyageurs)", data: mois.map((m) => { const o = off.find((x) => x.mois === m); return o ? Number(o.taux) * echelle : null; }), borderColor: C.gris, backgroundColor: C.gris, spanGaps: true, tension: 0.2 },
-      { label: "Mesurée par Ponctu'H (passages)", data: mois.map((m) => { const x = mes.find((y) => y.mois === m); return x ? Number(x.ponctualite) : null; }), borderColor: C.bleu, backgroundColor: C.bleu, showLine: false, pointRadius: 6 } ] },
+      { label: "Mesurée par Ponctu'H (passages)", data: mois.map((m) => { const x = mes.find((y) => y.mois === m); return x ? Number(x.ponctualite) : null; }), borderColor: C.bleu, backgroundColor: C.bleu, showLine: false, pointRadius: 7 } ] },
     options: { maintainAspectRatio: false, scales: { y: { suggestedMin: 80, max: 100, ticks: { callback: (v) => v + " %" } } } } });
   const t = recents.map((o) => Number(o.taux) * echelle);
   const moy12 = t.slice(-12).reduce((a, b) => a + b, 0) / Math.min(12, t.length);
   const dernier = recents[recents.length - 1];
-  lecture(document.getElementById("lecture-of"),
-    `Dernier mois publié (${lib(dernier.mois)}) : ${pct(Number(dernier.taux) * echelle)}. Moyenne des 12 derniers mois publiés : ${pct(moy12)}.`);
+  retenir(document.getElementById("lecture-of"), "info",
+    `Selon SNCF Voyageurs, <strong>${pct(Number(dernier.taux) * echelle, 0)}</strong> des voyageurs sont arrivés à l’heure en ${new Date(dernier.mois + "T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })} (moyenne sur 12 mois : ${pct(moy12, 0)}).`);
 }
-function lecture(el, texte) { el.innerHTML = `<p><strong>Lecture :</strong> ${texte}</p>`; }
 </script>
 </body>
 </html>

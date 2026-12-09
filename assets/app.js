@@ -64,6 +64,7 @@ const PAGES_PLUS = [
   ["qualite.html", "Analyse qualité"],
   ["galerie.html", "Photothèque"],
   ["apropos.html", "À propos et méthode"],
+  ["aide.html", "Aide et contact"],
 ];
 const ONGLETS_MOBILE = [
   ["index.html", "Accueil", "gare"], ["direct.html", "Direct", "train"], ["gares.html", "Gares", "cible"],
@@ -135,7 +136,12 @@ function badgeRetard(s, supprime) {
   if (s < 300) return `<span class="badge b-moyen">+${minSec(s)}</span>`;
   return `<span class="badge b-ko">+${minSec(s)}</span>`;
 }
-const noteHtml = (n) => `<span class="note note-${n}" title="Note de fiabilité">${n}</span>`;
+// Niveau de fiabilité : un mot + 5 barres (comme le réseau d'un téléphone), plus parlant qu'une lettre
+const NIVEAUX_FIAB = { A: "Très fiable", B: "Fiable", C: "Moyen", D: "Peu fiable", E: "À éviter" };
+const fiabilite = (n, provisoire = false) => n && NIVEAUX_FIAB[n]
+  ? `<span class="fiab fiab-${n}${provisoire ? " provisoire" : ""}" data-info="fiabilite"><span class="fiab-barres" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>${NIVEAUX_FIAB[n]}${provisoire ? "<small> (provisoire)</small>" : ""}</span>`
+  : `<span class="fiab provisoire">–</span>`;
+const noteHtml = (n) => fiabilite(n);
 const echapper = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function listeGares() {

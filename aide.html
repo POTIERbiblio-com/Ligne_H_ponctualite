@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aide — Ponctu'H</title>
+  <meta name="description" content="Guide illustré de Ponctu'H : comment utiliser chaque page, définitions, questions fréquentes et contact.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
+  <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
+</head>
+<body>
+<main class="page-aide">
+  <section class="hero-aide">
+    <div class="rond-aide rond-geant" aria-hidden="true">?</div>
+    <div>
+      <h1>Centre d’aide</h1>
+      <p class="chapo">Tout pour utiliser Ponctu'H facilement : un guide illustré page par page, les définitions, les questions fréquentes et un formulaire pour nous écrire.</p>
+      <label class="recherche-aide"><span data-ico="loupe"></span><input id="cherche" type="search" placeholder="Rechercher dans l’aide : alerte, retard, carte…" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <div class="raccourcis-aide">
+    <a href="#premiers-pas" style="--rc:#1648ae"><span data-ico="etoile"></span>Premiers pas</a>
+    <a href="#se-reperer" style="--rc:#0f766e"><span data-ico="cible"></span>Se repérer</a>
+    <a href="#lexique" style="--rc:#7c3aed"><span data-ico="livre"></span>Définitions</a>
+    <a href="#faq" style="--rc:#c2410c"><span data-ico="aide"></span>Questions fréquentes</a>
+    <a href="#ecrire" style="--rc:#c98d00"><span data-ico="message"></span>Nous écrire</a>
+  </div>
+
+  <div class="aide-colonnes">
+    <nav class="aide-sommaire" aria-label="Sommaire de l’aide">
+      <strong>Sommaire</strong>
+      <a href="#premiers-pas">Premiers pas</a>
+      <a href="#se-reperer">Se repérer sur le site</a>
+      <span class="as-groupe">Page par page</span>
+      <div id="sommaire-pages"></div>
+      <span class="as-groupe">Infos utiles</span>
+      <a href="#lexique">Définitions</a>
+      <a href="#faq">Questions fréquentes</a>
+      <a href="#installer">Installer sur mon téléphone</a>
+      <a href="#alertes-aide">Les alertes ne marchent pas</a>
+      <a href="#ecrire">Nous écrire</a>
+    </nav>
+
+    <div class="aide-contenu">
+      <section class="section-aide" id="premiers-pas" data-mots="début commencer premier">
+        <h2><span class="sa-ico" style="--c:#1648ae" data-ico="etoile"></span>Premiers pas, en 3 étapes</h2>
+        <ol class="trois-etapes">
+          <li style="--c:#1648ae"><b>1</b><strong>Comparez vos trains</strong><p>Sur l’accueil, choisissez votre gare de départ, d’arrivée et l’heure. Le site vous dit quel train est le plus sûr.</p></li>
+          <li style="--c:#0f766e"><b>2</b><strong>Enregistrez votre trajet</strong><p>Touchez ☆ <em>Enregistrer ce trajet</em>. Il s’affichera à chaque visite avec les prochains trains.</p></li>
+          <li style="--c:#c2410c"><b>3</b><strong>Activez les alertes</strong><p>Dans <a href="espace.html#alertes">Mon espace</a>, activez les notifications pour être prévenu des retards.</p></li>
+        </ol>
+        <p class="astuce"><span class="astuce-ico" data-ico="info"></span><span><strong>Astuce :</strong> sur chaque page, les petits ronds <span class="aide-bulle exemple">?</span> expliquent une partie en une phrase, et un chiffre se survole pour voir sa définition.</span></p>
+      </section>
+
+      <section class="section-aide" id="se-reperer" data-mots="menu navigation onglet téléphone mobile bouton">
+        <h2><span class="sa-ico" style="--c:#0f766e" data-ico="cible"></span>Se repérer sur le site</h2>
+        <div class="reperer reperer-pc">
+          <figure class="capture"><button type="button" class="agrandir"><img src="assets/media/aide/entete.webp" alt="Le haut de page sur ordinateur, avec 4 zones numérotées" loading="lazy"></button>
+            <figcaption>Sur ordinateur</figcaption></figure>
+          <ol class="etapes-aide">
+            <li><b>1</b><span>Le <strong>menu</strong> : les pages principales.</span></li>
+            <li><b>2</b><span><strong>Plus</strong> : mon bilan, indicateurs, analyse qualité, photos, à propos.</span></li>
+            <li><b>3</b><span><strong>Aide</strong> : ouvre l’aide de la page où vous êtes.</span></li>
+            <li><b>4</b><span><strong>Mon espace</strong> : vos trajets, trains suivis et alertes.</span></li>
+          </ol>
+        </div>
+        <div class="reperer reperer-mobile">
+          <figure class="capture"><button type="button" class="agrandir"><img src="assets/media/aide/telephone.webp" alt="L’accueil sur téléphone, avec 4 zones numérotées" loading="lazy"></button>
+            <figcaption>Sur téléphone</figcaption></figure>
+          <ol class="etapes-aide">
+            <li><b>1</b><span>Le rond <strong>?</strong> : l’aide de la page.</span></li>
+            <li><b>2</b><span>Votre <strong>espace</strong> (affiche votre prénom).</span></li>
+            <li><b>3</b><span>Le <strong>menu</strong> ☰ : toutes les pages.</span></li>
+            <li><b>4</b><span>La <strong>barre du bas</strong> : les 5 pages les plus utiles, toujours à portée de pouce.</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <div id="guides-pages"></div>
+
+      <section class="section-aide" id="lexique" data-mots="définition mot ponctualité retard supprimé fiabilité">
+        <h2><span class="sa-ico" style="--c:#7c3aed" data-ico="livre"></span>Définitions</h2>
+        <div class="lexique-grille" id="lexique-grille"></div>
+      </section>
+
+      <section class="section-aide" id="faq" data-mots="question fréquente pourquoi">
+        <h2><span class="sa-ico" style="--c:#c2410c" data-ico="aide"></span>Questions fréquentes</h2>
+        <div class="faq">
+          <details><summary>Les chiffres sont-ils officiels ?</summary><p>Non. Ponctu'H est un site indépendant. Il calcule ses chiffres à partir des horaires en temps réel publiés par Île-de-France Mobilités. Le chiffre officiel mensuel de SNCF Voyageurs est affiché à part, dans <a href="indicateurs.html">Indicateurs</a> et <a href="qualite.html">Analyse qualité</a>.</p></details>
+          <details><summary>Pourquoi un train affiche « Pas assez de jours » ?</summary><p>Il faut au moins 3 jours mesurés pour estimer un risque, et 10 jours pour un niveau de fiabilité définitif. La collecte a commencé le 6 décembre 2026 : les chiffres deviennent plus solides de semaine en semaine.</p></details>
+          <details><summary>Pourquoi le retard affiché diffère-t-il de l’écran en gare ?</summary><p>Le site se met à jour toutes les 2 minutes. Entre deux mises à jour, l’écran en gare peut déjà afficher une nouvelle estimation. En cas de doute, fiez-vous à l’affichage en gare.</p></details>
+          <details><summary>Dois-je créer un compte ?</summary><p>Non. Mon espace est enregistré sur votre appareil. Pour le retrouver sur un autre téléphone, utilisez le <em>code de transfert</em> dans <a href="espace.html#donnees">Mon espace → Mes données</a>.</p></details>
+          <details><summary>Que veut dire « 9 fois sur 10 » ?</summary><p>C’est le retard qui n’est dépassé qu’une fois sur 10. Si vous prévoyez cette marge, vous arriverez à l’heure 9 fois sur 10.</p></details>
+          <details><summary>Comment revoir un trajet d’un jour passé ?</summary><p>Allez dans <a href="historique.html">Historique</a>, choisissez le trajet, le train ou la gare, puis la date et l’heure. Le calendrier colore chaque jour selon sa ponctualité.</p></details>
+          <details><summary>Le site est-il gratuit ?</summary><p>Oui, entièrement, et sans publicité.</p></details>
+        </div>
+      </section>
+
+      <section class="section-aide" id="installer" data-mots="installer application téléphone iphone android écran d'accueil">
+        <h2><span class="sa-ico" style="--c:#0f766e" data-ico="telephone"></span>Installer Ponctu'H sur mon téléphone</h2>
+        <div class="installer">
+          <article style="--c:#2e7d4f"><h3>Android (Chrome)</h3><ol><li>Ouvrez le site dans Chrome.</li><li>Touchez le menu <strong>⋮</strong> en haut à droite.</li><li>Choisissez <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.</li></ol></article>
+          <article style="--c:#1648ae"><h3>iPhone (Safari)</h3><ol><li>Ouvrez le site dans Safari.</li><li>Touchez <strong>Partager</strong> (carré avec une flèche).</li><li>Choisissez <strong>Sur l’écran d’accueil</strong>, puis ouvrez Ponctu'H depuis l’icône.</li></ol></article>
+          <article style="--c:#7c3aed"><h3>Ordinateur</h3><ol><li>Dans Chrome ou Edge, cliquez sur l’icône d’installation dans la barre d’adresse.</li><li>Ou ajoutez simplement la page à vos favoris.</li></ol></article>
+        </div>
+      </section>
+
+      <section class="section-aide" id="alertes-aide" data-mots="alerte notification bloquée marche pas">
+        <h2><span class="sa-ico" style="--c:#c2410c" data-ico="alerte"></span>Les alertes ne marchent pas ?</h2>
+        <ol class="verif">
+          <li><b>1</b><span><div><strong>Les alertes sont-elles activées ?</strong><p>Dans <a href="espace.html#alertes">Mon espace → Alertes</a>, le bouton doit indiquer « Alertes activées ». Touchez ensuite <em>Tester une notification</em>.</p></div></span></li>
+          <li><b>2</b><span><div><strong>Le navigateur les autorise-t-il ?</strong><p>Si « Notifications bloquées » s’affiche, autorisez-les dans les réglages du site (cadenas à gauche de l’adresse).</p></div></span></li>
+          <li><b>3</b><span><div><strong>Sur iPhone</strong><p>Les notifications ne marchent que si Ponctu'H est <a href="#installer">ajouté à l’écran d’accueil</a> et ouvert depuis l’icône (iOS 16.4 ou plus récent).</p></div></span></li>
+          <li><b>4</b><span><div><strong>Le trajet est-il dans sa plage horaire ?</strong><p>Une alerte n’est envoyée que pendant la plage et les jours choisis pour le trajet, et une seule fois par train et par jour.</p></div></span></li>
+        </ol>
+      </section>
+
+      <section class="section-aide" id="ecrire" data-mots="contact écrire problème bug erreur idée">
+        <h2><span class="sa-ico" style="--c:#c98d00" data-ico="message"></span>Nous écrire</h2>
+        <p>Un problème, une donnée qui semble fausse, une idée ? Écrivez-nous : chaque message est lu.</p>
+        <form class="form-ecrire" id="form-ecrire">
+          <label>C’est à propos de <select name="categorie"><option>Un problème sur le site</option><option>Une donnée qui semble fausse</option><option>Une question</option><option>Une idée d’amélioration</option></select></label>
+          <label>Sur la page <select name="page" id="page-retour"><option value="">Pas une page précise</option></select></label>
+          <label class="pleine">Votre message <textarea name="message" rows="5" required minlength="3" maxlength="2000" placeholder="Décrivez ce qui se passe, et si possible le train ou la gare concerné."></textarea></label>
+          <label class="pleine">Pour vous répondre <small>(facultatif : e-mail)</small><input name="contact" type="email" maxlength="200" autocomplete="email"></label>
+          <button class="bouton" type="submit">Envoyer mon message</button>
+          <p class="petit pleine">Votre message et, si vous la donnez, votre adresse sont conservés uniquement pour vous répondre et améliorer le site.</p>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-ico]").forEach((x) => { x.innerHTML = icone(x.dataset.ico, 18); });
+
+  // Guides page par page, à partir des mêmes textes que les bulles « ? »
+  const couleurs = ["#1648ae", "#0f766e", "#c2410c", "#7c3aed", "#c98d00", "#2e7d4f", "#b83232"];
+  const entrees = Object.entries(AIDE_PAGES);
+  document.getElementById("sommaire-pages").innerHTML = entrees.map(([f, p]) => `<a href="#${ancreAide(f)}">${echapper(p.titre)}</a>`).join("");
+  document.getElementById("page-retour").insertAdjacentHTML("beforeend", entrees.map(([f, p]) => `<option value="${f}">${echapper(p.titre)}</option>`).join(""));
+  document.getElementById("guides-pages").innerHTML = entrees.map(([f, p], i) => `
+    <section class="section-aide guide-page" id="${ancreAide(f)}" style="--c:${couleurs[i % couleurs.length]}" data-mots="${echapper(p.titre)} ${echapper(p.etapes.map((e) => e.texte).join(" "))}">
+      <div class="gp-tete"><span class="sa-ico" style="--c:${couleurs[i % couleurs.length]}">${icone(p.icone, 18)}</span>
+        <div><h2>${echapper(p.titre)}</h2><p>${echapper(p.intro)}</p></div>
+        <div class="gp-actions"><a class="bouton" href="${f}${f === "train.html" ? "?n=124600&" : "?"}visite=1">${icone("fleche", 15)} Visite guidée</a><a class="bouton secondaire" href="${f}">Ouvrir la page</a></div></div>
+      <div class="gp-corps">
+        <figure class="capture"><button type="button" class="agrandir" aria-label="Agrandir la capture"><img src="assets/media/aide/${ancreAide(f)}.webp" alt="Capture de la page ${echapper(p.titre)} avec ${p.etapes.length} zones numérotées en rouge" loading="lazy"></button>
+          <figcaption>Exemple d’écran (données d’illustration) · cliquer pour agrandir</figcaption></figure>
+        <ol class="etapes-aide">${p.etapes.map((e, k) => `<li><b>${k + 1}</b><span>${e.texte}</span></li>`).join("")}</ol>
+      </div>
+    </section>`).join("");
+
+  api("stats_trains?select=numero&order=nb_passages.desc&limit=1").then((t) => {
+    if (t?.[0]) document.querySelectorAll('a[href^="train.html"]').forEach((a) => { a.href = a.getAttribute("href").replace("124600", encodeURIComponent(t[0].numero)); });
+  }).catch(() => {});
+
+  // Définitions
+  document.getElementById("lexique-grille").innerHTML = Object.values(INFOS).map((d) => `<article><div class="lx-tete"><span class="def-ico">${icone(d.icone, 18)}</span><h3>${d.titre}</h3></div><p class="lx-court">${d.court}</p><details><summary>En savoir plus</summary><p>${d.long}</p></details></article>`).join("");
+
+  // Agrandir une capture
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".agrandir"); if (!b) return;
+    const img = b.querySelector("img");
+    ouvrirFenetre(img.alt.split(" avec ")[0], `<img class="capture-grande" src="${img.src}" alt="${echapper(img.alt)}">`, "ecran").querySelector(".fenetre").classList.add("fenetre-large");
+  });
+
+  // Recherche dans l’aide
+  const sections = [...document.querySelectorAll(".section-aide")];
+  document.getElementById("cherche").addEventListener("input", (e) => {
+    const q = nomNormalise(e.target.value);
+    sections.forEach((s) => { s.hidden = q.length > 1 && !nomNormalise(s.dataset.mots + " " + s.textContent).includes(q); });
+  });
+
+  // Arrivée sur une section précise (#direct, #trains…) : on la met en valeur
+  const surligner = () => {
+    const s = location.hash && document.getElementById(location.hash.slice(1));
+    if (!s) return;
+    document.querySelectorAll(".section-aide.ciblee").forEach((x) => x.classList.remove("ciblee"));
+    s.classList.add("ciblee");
+    setTimeout(() => s.scrollIntoView({ block: "start" }), 50);
+    document.querySelectorAll(".aide-sommaire a").forEach((a) => a.classList.toggle("actif", a.getAttribute("href") === location.hash));
+  };
+  addEventListener("hashchange", surligner); surligner();
+
+  // Formulaire « Nous écrire »
+  const f = document.getElementById("form-ecrire");
+  const depuis = document.referrer ? new URL(document.referrer).pathname.split("/").pop() : "";
+  if (AIDE_PAGES[depuis]) f.page.value = depuis;
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector("button"); btn.disabled = true;
+    try {
+      const ok = await rpc("envoyer_retour", { p_page: f.page.value, p_categorie: f.categorie.value, p_message: f.message.value, p_contact: f.contact.value });
+      if (ok === false) throw new Error();
+      f.reset(); toast("Merci ! Votre message a bien été envoyé.");
+    } catch { toast("Envoi impossible pour le moment. Réessayez plus tard.", "erreur"); }
+    btn.disabled = false;
+  });
+});
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Service worker : installation comme une appli, cache des pages, et réception des alertes.
 // Les données restent toujours en direct.
-const CACHE = "ponctuh-v12";
-const FICHIERS = ["./", "indicateurs.html", "assets/voyage.css", "assets/accueil.js", "direct.html", "galerie.html", "assets/dashboard.js", "assets/carte.js", "assets/icones.js", "assets/trajet.js", "assets/espace.js", "assets/stickers.js", "espace.html", "historique.html", "planb.html", "bilan.html", "assets/visuels.css", "assets/itineraire.js", "assets/photos.js", "assets/galerie.js", "index.html", "itineraire.html", "trains.html", "train.html", "gares.html", "qualite.html", "apropos.html",
+const CACHE = "ponctuh-v13";
+const FICHIERS = ["./", "indicateurs.html", "assets/voyage.css", "assets/accueil.js", "direct.html", "galerie.html", "assets/dashboard.js", "assets/carte.js", "assets/icones.js", "assets/trajet.js", "assets/espace.js", "assets/stickers.js", "espace.html", "historique.html", "planb.html", "bilan.html", "assets/visuels.css", "assets/itineraire.js", "assets/photos.js", "assets/galerie.js", "index.html", "itineraire.html", "trains.html", "train.html", "gares.html", "qualite.html", "apropos.html", "aide.html", "assets/aide.js",
   "assets/style.css", "assets/app.js", "assets/icone.svg", "manifest.json"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())));

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/stickers.js" defer></script>
   <script src="assets/espace.js" defer></script>
@@ -26,19 +27,19 @@
   </section>
 
   <nav class="espace-sommaire" aria-label="Sections de mon espace">
-    <a href="#profil">Profil</a><a href="#trajets">Mes trajets</a><a href="#trains">Trains suivis</a><a href="#alertes">Alertes</a><a href="#donnees">Mes données</a>
+    <a href="#profil" style="--sc:#c98d00">Profil</a><a href="#trajets" style="--sc:#1648ae">Mes trajets</a><a href="#trains" style="--sc:#0f766e">Trains suivis</a><a href="#alertes" style="--sc:#c2410c">Alertes</a><a href="#donnees" style="--sc:#7c3aed">Mes données</a>
   </nav>
 
-  <section class="carte espace-bloc" id="profil">
-    <h2>Profil</h2>
+  <section class="carte espace-bloc bloc-couleur bc-jaune" id="profil">
+    <h2><span class="h-ico" data-ico="personne"></span>Profil</h2>
     <form class="form-trajet" id="form-profil" onsubmit="return false">
       <label>Mon prénom <small>(pour vous saluer)</small><input id="prenom" maxlength="30" autocomplete="given-name" placeholder="ex. Julie"></label>
       <label class="case"><input type="checkbox" id="pref-acces"> J’ai besoin d’un accès sans marche (je veux voir l’accessibilité en premier)</label>
     </form>
   </section>
 
-  <section class="carte espace-bloc" id="trajets">
-    <div class="bloc-titre"><h2>Mes trajets favoris</h2><span class="petit">★ = trajet principal, affiché sur l’accueil</span></div>
+  <section class="carte espace-bloc bloc-couleur bc-bleu" id="trajets">
+    <div class="bloc-titre"><h2><span class="h-ico" data-ico="etoile"></span>Mes trajets favoris</h2><span class="petit">★ = trajet principal, affiché sur l’accueil</span></div>
     <div id="liste-trajets"></div>
     <details class="ajout" id="ajout-trajet">
       <summary class="bouton">+ Ajouter un trajet</summary>
@@ -52,13 +53,13 @@
     </details>
   </section>
 
-  <section class="carte espace-bloc" id="trains">
-    <div class="bloc-titre"><h2>Trains suivis</h2><a class="petit" href="trains.html">Trouver un train</a></div>
+  <section class="carte espace-bloc bloc-couleur bc-vert" id="trains">
+    <div class="bloc-titre"><h2><span class="h-ico" data-ico="train"></span>Trains suivis</h2><a class="petit" href="trains.html">Trouver un train</a></div>
     <div id="liste-trains"></div>
   </section>
 
-  <section class="carte espace-bloc" id="alertes">
-    <h2>Alertes sur cet appareil</h2>
+  <section class="carte espace-bloc bloc-couleur bc-orange" id="alertes">
+    <h2><span class="h-ico" data-ico="alerte"></span>Alertes sur cet appareil</h2>
     <div id="etat-alertes"></div>
     <div class="form-trajet" style="margin-top:12px">
       <label>Me prévenir à partir de
@@ -68,8 +69,8 @@
     <p class="petit">Les alertes concernent vos trajets (dans leur plage horaire et leurs jours) et vos trains suivis. Au plus une notification par train et par jour. Sur iPhone, ajoutez d’abord Ponctu’H à l’écran d’accueil (Partager → « Sur l’écran d’accueil »), puis ouvrez-le depuis l’icône.</p>
   </section>
 
-  <section class="carte espace-bloc" id="donnees">
-    <h2>Mes données</h2>
+  <section class="carte espace-bloc bloc-couleur bc-violet" id="donnees">
+    <h2><span class="h-ico" data-ico="base"></span>Mes données</h2>
     <p>Vos réglages restent dans ce navigateur. Si vous activez les alertes, seules l’adresse technique de notification de cet appareil et la liste des trajets et trains à surveiller sont envoyées au serveur de Ponctu’H. Elles sont supprimées dès que vous désactivez les alertes.</p>
     <div class="actions-donnees">
       <button class="bouton-lien" type="button" id="exporter">Copier mon code de transfert</button>
@@ -114,15 +115,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   tout();
 });
 
-function tout() { resume(); listeTrajets(); listeTrains(); etatAlertes(); }
+function icones_titres() { document.querySelectorAll(".h-ico[data-ico]").forEach((x) => { x.innerHTML = icone(x.dataset.ico, 18); }); }
+function tout() { icones_titres(); resume(); listeTrajets(); listeTrains(); etatAlertes(); }
 
 function resume() {
   const e = lireEspace();
   $("hero-sticker").innerHTML = sticker(e.trajets.length ? "favori" : "bienvenue", 110);
   $("titre-espace").textContent = e.prenom ? `Bonjour ${e.prenom}` : "Mon espace";
-  $("resume").innerHTML = `<span>${icone("train", 15)} ${e.trajets.length} trajet${e.trajets.length > 1 ? "s" : ""}</span>
-    <span>${icone("horloge", 15)} ${e.trains.length} train${e.trains.length > 1 ? "s" : ""} suivi${e.trains.length > 1 ? "s" : ""}</span>
-    <span class="${e.prefs.alertes ? "on" : ""}">${icone("alerte", 15)} Alertes ${e.prefs.alertes ? "activées" : "désactivées"}</span>`;
+  const tp = trajetPrincipal(e);
+  const tuile = (href, coul, ico, val, lib) => `<a class="tuile-espace" href="${href}" style="--tc:${coul}"><span class="te-ico">${icone(ico, 20)}</span><strong>${val}</strong><span>${lib}</span></a>`;
+  $("resume").innerHTML =
+    tuile("#trajets", "#1648ae", "etoile", e.trajets.length, `trajet${e.trajets.length > 1 ? "s" : ""} favori${e.trajets.length > 1 ? "s" : ""}`) +
+    tuile("#trains", "#0f766e", "train", e.trains.length, `train${e.trains.length > 1 ? "s" : ""} suivi${e.trains.length > 1 ? "s" : ""}`) +
+    tuile("#alertes", e.prefs.alertes ? "#2e7d4f" : "#c2410c", "alerte", e.prefs.alertes ? "Activées" : "Coupées", "alertes sur cet appareil") +
+    tuile(tp ? `bilan.html?t=${tp.id}` : "#trajets", "#7c3aed", "courbe", "Bilan", tp ? "de mon trajet principal" : "après un 1er trajet");
 }
 
 function listeTrajets() {

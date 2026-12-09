@@ -9,71 +9,115 @@
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/stickers.js" defer></script>
   <script src="assets/espace.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>À propos de Ponctu'H</h1>
-  <p class="chapo">Un outil d'aide à la décision pour les voyageurs de la Ligne H, construit à partir des données ouvertes et des méthodes de la qualité industrielle.</p>
-
-  <section class="carte">
-    <h2 style="margin-top:0">Le projet</h2>
-    <p>Ponctu'H est un projet personnel et indépendant de Julie Potier, étudiante en BUT Qualité, Logistique Industrielle et Organisation (QLIO). L'idée : mesurer en continu la ponctualité réelle de chaque train de la Ligne H, et aider chacun à choisir le train qui lui donne les meilleures chances d'arriver à l'heure.</p>
-    <p>Ce site n'est ni affilié, ni validé, ni financé par SNCF ou par Île-de-France Mobilités. Il n'utilise que des données publiques.</p>
+  <section class="hero-apropos">
+    <div class="ha-texte">
+      <span class="ha-sur">À propos</span>
+      <h1>Ponctu'H, c’est quoi ?</h1>
+      <p class="chapo">Un site gratuit et indépendant qui <strong>mesure en continu</strong> la ponctualité réelle de chaque train de la Ligne H, pour vous aider à <strong>choisir le bon train</strong> et à réagir quand la ligne est perturbée.</p>
+      <div class="ha-badges"><span><i data-i="ok"></i> Données publiques uniquement</span><span><i data-i="personne"></i> Sans compte</span><span><i data-i="horloge"></i> Mis à jour toutes les 2 min</span></div>
+    </div>
+    <div class="ha-photos">
+      <img src="assets/media/pontoise.webp" alt="La gare de Pontoise" loading="lazy">
+      <img src="assets/media/epinay.webp" alt="Un train de la Ligne H en gare d’Épinay - Villetaneuse" loading="lazy">
+      <img src="assets/media/hall-paris-nord.webp" alt="Le hall de la gare de Paris Nord" loading="lazy">
+    </div>
   </section>
 
-  <section class="carte">
-    <h2 style="margin-top:0">Comment les données sont collectées</h2>
-    <ul>
-      <li>Toutes les 2 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (plateforme PRIM, service « estimated-timetable », format SIRI Lite) pour la Ligne H.</li>
-      <li>Pour chaque train et chaque gare, il enregistre l’heure prévue et la dernière heure fournie par le flux. Les arrivées confirmées et les suppressions explicites servent au calcul de trajet.</li>
-      <li>Chaque heure, la météo (pluie, neige, vent, température) est récupérée auprès d'Open-Meteo pour Ermont - Eaubonne.</li>
-      <li>Les indicateurs sont recalculés toutes les 10 minutes. La collecte a démarré le 6 décembre 2026.</li>
-    </ul>
+  <section class="chiffres-projet" id="chiffres-projet" aria-label="Les chiffres du projet">
+    <div class="cp" style="--cc:#1648ae"><i data-i="base"></i><strong id="cp-passages">…</strong><span>passages de trains enregistrés</span></div>
+    <div class="cp" style="--cc:#0f766e"><i data-i="train"></i><strong id="cp-trains">…</strong><span>trains suivis, chacun avec sa fiche</span></div>
+    <div class="cp" style="--cc:#c2410c"><i data-i="gare"></i><strong id="cp-gares">…</strong><span>gares sur la ligne</span></div>
+    <div class="cp" style="--cc:#7c3aed"><i data-i="calendrier"></i><strong id="cp-jours">…</strong><span>jours de mesure depuis le 6 déc. 2026</span></div>
   </section>
 
-  <section class="carte">
-    <h2 style="margin-top:0">Définitions</h2>
-    <ul>
-      <li><strong>Retard</strong> : écart entre l’horaire de référence et l’horaire indiqué par PRIM. Les tableaux généraux peuvent contenir des estimations. Une avance compte pour zéro dans les agrégats.</li>
-      <li><strong>À l'heure</strong> : retard inférieur à 5 minutes. Un arrêt supprimé compte comme « pas à l'heure ».</li>
-      <li><strong>Note de fiabilité</strong> : A si au moins 95 % des passages sont à l'heure, B dès 90 %, C dès 85 %, D dès 75 %, E en dessous.</li>
-      <li><strong>Quel train prendre ?</strong> : part des jours documentés où le train est arrivé à l’heure demandée. Le calcul utilise les arrivées confirmées et les suppressions explicites. Le conseil s’affiche à partir de dix jours comparables pour un train qui atteint le seuil choisi.</li>
-      <li><strong>Cartes de contrôle</strong> : carte p (proportion de passages non ponctuels, limites à ± 3 σ ajustées à l'effectif du jour) et carte X-mR (retard moyen journalier, limites à ± 2,66 fois l'étendue mobile moyenne).</li>
-    </ul>
+  <section class="trois-questions">
+    <article style="--qc:#1648ae"><span class="tq-ico"><i data-i="cible"></i></span><h2>Pourquoi ?</h2><p>Le chiffre officiel de ponctualité est publié une fois par mois, pour toute la ligne. Il ne dit pas <strong>quel train</strong> est souvent en retard ni <strong>à quelle heure</strong>. Ponctu'H mesure train par train, gare par gare.</p></article>
+    <article style="--qc:#0f766e"><span class="tq-ico"><i data-i="foule"></i></span><h2>Pour qui ?</h2><p>Les voyageurs de la Ligne H : choisir son train, être prévenu d’un retard, trouver un plan B. Et toute personne curieuse de la qualité d’un service de transport.</p></article>
+    <article style="--qc:#c98d00"><span class="tq-ico"><i data-i="personne"></i></span><h2>Par qui ?</h2><p>Projet personnel de <strong>Julie Potier</strong>, étudiante en BUT Qualité, Logistique Industrielle et Organisation (QLIO). Il applique les outils de la qualité industrielle à un service du quotidien.</p></article>
   </section>
 
-  <section class="carte">
-    <h2 style="margin-top:0">Limites</h2>
-    <ul>
-      <li>Les chiffres dépendent de la qualité du flux temps réel publié. Une donnée manquante peut sous-estimer ou surestimer un retard.</li>
-      <li>Les statistiques par train et par gare complètent l’indicateur officiel, qui mesure la ponctualité des voyageurs à leur destination.</li>
-      <li>Avec peu de jours de collecte, les statistiques d'un train sont fragiles. Le nombre de jours observés est toujours affiché.</li>
-    </ul>
+  <div class="avertissement-independant"><i data-i="info"></i><p><strong>Site indépendant.</strong> Ponctu'H n’est ni affilié, ni validé, ni financé par SNCF ou Île-de-France Mobilités. Il n’utilise que des données publiques.</p></div>
+
+  <section class="carte bloc-couleur bc-bleu" id="chemin-donnees">
+    <h2>Le chemin des données, jusqu’à votre écran</h2>
+    <ol class="chemin">
+      <li style="--ec:#5d6576"><span class="ch-ico"><i data-i="train"></i></span><strong>Les trains</strong><small>Chaque train transmet sa position et ses horaires.</small></li>
+      <li style="--ec:#1648ae"><span class="ch-ico"><i data-i="ecran"></i></span><strong>Île-de-France Mobilités</strong><small>Publie ces horaires en temps réel (plateforme PRIM).</small></li>
+      <li style="--ec:#0f766e"><span class="ch-ico"><i data-i="horloge"></i></span><strong>Collecte</strong><small>Toutes les 2 min, Ponctu'H relève chaque train et chaque gare.</small></li>
+      <li style="--ec:#7c3aed"><span class="ch-ico"><i data-i="base"></i></span><strong>Calculs</strong><small>Toutes les 10 min : ponctualité, retards, fiabilité.</small></li>
+      <li style="--ec:#c2410c"><span class="ch-ico"><i data-i="telephone"></i></span><strong>Votre écran</strong><small>Sur le site ou en notification sur votre téléphone.</small></li>
+    </ol>
+    <h3 class="sous-titre-couleur">À quelle fréquence tout est mis à jour</h3>
+    <div class="frequences">
+      <span style="--fc:#2e7d4f"><b>2 min</b>horaires des trains</span>
+      <span style="--fc:#1648ae"><b>5 min</b>info trafic et ascenseurs</span>
+      <span style="--fc:#7c3aed"><b>10 min</b>statistiques</span>
+      <span style="--fc:#c98d00"><b>1 h</b>météo</span>
+      <span style="--fc:#c2410c"><b>1 semaine</b>affluence et accessibilité</span>
+      <span style="--fc:#5d6576"><b>1 mois</b>plans des lignes, chiffres officiels</span>
+    </div>
   </section>
 
-  <section class="carte">
-    <h2>Guide de trajet</h2>
-    <p>Les horaires planifiés proviennent du GTFS d’Île-de-France Mobilités. Les suppressions et estimations en circulation proviennent de PRIM. Les données de fréquentation représentent la répartition des validations de la gare de départ par heure et type de jour.</p>
-    <p>La comparaison des trains directs tient compte de la durée, du risque historique et de l’affluence lorsque ces critères sont disponibles pour tous les trains comparés. Le risque repose sur au moins dix issues connues et une couverture d’au moins 80 % des jours collectés pour le train et le trajet considérés. Les jours ouvrés, samedis et dimanches sont traités séparément.</p>
-    <p><a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites">Source des horaires théoriques et licence</a> · <a href="galerie.html">Crédits des photographies</a></p>
+  <section class="carte bloc-couleur bc-violet" id="definitions">
+    <h2>Les mots du site</h2>
+    <div class="defs-grille" id="defs"></div>
+    <p class="petit">Toutes les définitions, avec des exemples, sont dans l’<a href="aide.html#lexique">aide</a>. Les méthodes statistiques sont expliquées dans l’<a href="qualite.html">Analyse qualité</a>.</p>
   </section>
 
-  <section class="carte">
-    <h2 style="margin-top:0">Sources et licences</h2>
-    <ul>
-      <li>Données temps réel et référentiel des lignes : <a href="https://prim.iledefrance-mobilites.fr" rel="noopener">Île-de-France Mobilités – PRIM</a>, selon ses conditions de réutilisation.</li>
-      <li>Info trafic, travaux et pannes d'ascenseur : Île-de-France Mobilités (PRIM, API Messages Info Trafic), mise à jour toutes les 5 minutes.</li>
-      <li>Affluence, validations par jour et accessibilité des gares : <a href="https://data.iledefrance-mobilites.fr" rel="noopener">open data Île-de-France Mobilités</a>, importés chaque semaine.</li>
-      <li>Régularité mensuelle officielle : <a href="https://ressources.data.sncf.com/explore/dataset/ponctualite-mensuelle-transilien/" rel="noopener">SNCF Voyageurs – Régularité mensuelle Transilien</a>.</li>
-      <li>Météo : <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> (CC BY 4.0).</li>
-      <li>Graphiques : Chart.js. Hébergement : GitHub Pages et Supabase.</li>
-    </ul>
-    <p class="petit">Mesure d'audience : un compteur anonyme enregistre la page visitée, sans cookie ni donnée personnelle.
-      Mon espace : prénom, trajets favoris et trains suivis restent dans votre navigateur, sans compte. Si vous activez les alertes, seules l’adresse technique de notification de l’appareil et la liste des trajets et trains à surveiller sont envoyées au serveur ; elles sont supprimées dès que vous désactivez les alertes ou effacez votre espace.</p>
+  <section class="carte bloc-couleur bc-orange">
+    <h2>Ce qu’il faut savoir (limites)</h2>
+    <div class="limites">
+      <div><i data-i="alerte"></i><p><strong>Le site dépend des données publiées.</strong> Si une information manque dans le flux temps réel, un retard peut être mal estimé.</p></div>
+      <div><i data-i="calendrier"></i><p><strong>Peu de jours = chiffres fragiles.</strong> Le nombre de jours observés est toujours affiché à côté des statistiques.</p></div>
+      <div><i data-i="regle"></i><p><strong>Pas le même calcul que le chiffre officiel.</strong> L’officiel compte les voyageurs à destination ; Ponctu'H compte les passages en gare.</p></div>
+    </div>
+  </section>
+
+  <section class="carte bloc-couleur bc-vert">
+    <h2>D’où viennent les données</h2>
+    <div class="sources">
+      <a href="https://prim.iledefrance-mobilites.fr" rel="noopener" style="--sc:#1648ae"><i data-i="train"></i><strong>Île-de-France Mobilités – PRIM</strong><span>Horaires en temps réel, info trafic, ascenseurs</span></a>
+      <a href="https://data.iledefrance-mobilites.fr" rel="noopener" style="--sc:#0f766e"><i data-i="foule"></i><strong>Open data Île-de-France Mobilités</strong><span>Affluence, validations, accessibilité, tracés</span></a>
+      <a href="https://ressources.data.sncf.com/explore/dataset/ponctualite-mensuelle-transilien/" rel="noopener" style="--sc:#7c3aed"><i data-i="courbe"></i><strong>SNCF Voyageurs (open data)</strong><span>Régularité mensuelle officielle</span></a>
+      <a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites" rel="noopener" style="--sc:#5d6576"><i data-i="calendrier"></i><strong>transport.data.gouv.fr</strong><span>Horaires théoriques (GTFS)</span></a>
+      <a href="https://open-meteo.com" rel="noopener" style="--sc:#c98d00"><i data-i="soleil"></i><strong>Open-Meteo</strong><span>Météo heure par heure (CC BY 4.0)</span></a>
+      <a href="https://www.openstreetmap.org/copyright" rel="noopener" style="--sc:#c2410c"><i data-i="cible"></i><strong>OpenStreetMap</strong><span>Fonds de carte (© contributeurs OSM)</span></a>
+    </div>
+    <p class="petit">Graphiques : Chart.js · Cartes : Leaflet · Hébergement : GitHub Pages et Supabase. Photos : Wikimedia Commons — Pontoise : GFreihalter (CC BY-SA 3.0) ; Épinay - Villetaneuse : Remontees (CC BY-SA 4.0) ; Paris Nord : Chabe01 (CC BY-SA 4.0). <a href="galerie.html">Tous les crédits photo</a>.</p>
+  </section>
+
+  <section class="carte bloc-couleur bc-jaune">
+    <h2>Vos données personnelles</h2>
+    <div class="vie-privee">
+      <div><i data-i="ok"></i><p><strong>Pas de compte, pas de cookie publicitaire.</strong> Un compteur anonyme enregistre seulement la page visitée.</p></div>
+      <div><i data-i="telephone"></i><p><strong>Mon espace reste sur votre appareil</strong> : prénom, trajets et trains suivis ne quittent pas votre navigateur.</p></div>
+      <div><i data-i="alerte"></i><p><strong>Alertes :</strong> seules l’adresse technique de notification et la liste des trajets à surveiller sont envoyées, puis supprimées quand vous coupez les alertes.</p></div>
+    </div>
   </section>
 </main>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  document.querySelectorAll("main [data-i]").forEach((x) => { x.outerHTML = icone(x.dataset.i, Number(x.dataset.t ?? 20)); });
+  document.getElementById("defs").innerHTML = ["ponctualite", "retard_moyen", "p90", "suppression", "fiabilite", "risque"].map((k) => INFOS[k]).map((d) =>
+    `<article><span class="def-ico">${icone(d.icone, 18)}</span><h3>${d.titre}</h3><p>${d.court}</p></article>`).join("");
+  const compter = async (table) => {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&limit=1`, { headers: { apikey: SUPABASE_CLE, Prefer: "count=estimated", Range: "0-0" } });
+    return Number((r.headers.get("content-range") ?? "").split("/")[1]) || null;
+  };
+  const [pa, tr, ga] = await Promise.allSettled([compter("passages"), api("stats_trains?select=numero"), compter("gares")]);
+  const fr = (n) => n == null ? "–" : Number(n).toLocaleString("fr-FR");
+  document.getElementById("cp-passages").textContent = fr(pa.value);
+  document.getElementById("cp-trains").textContent = fr(tr.value ? new Set(tr.value.map((x) => x.numero)).size : null);
+  document.getElementById("cp-gares").textContent = fr(ga.value);
+  document.getElementById("cp-jours").textContent = fr(Math.floor((Date.now() - Date.parse("2026-12-06T00:00:00+01:00")) / 864e5) + 1);
+});
+</script>
 </body>
 </html>

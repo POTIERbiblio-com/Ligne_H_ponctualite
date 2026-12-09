@@ -10,6 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/stickers.js" defer></script>
   <script src="assets/espace.js" defer></script>
@@ -19,7 +20,7 @@
   <p class="petit"><a href="trains.html">← Toutes les fiches train</a></p>
   <h1 id="titre">Train …</h1>
   <p class="chapo" id="sous"></p>
-  <p class="petit">La fiche utilise les derniers horaires fournis par PRIM, réels ou estimés. Le nombre de jours indique la couverture de chaque statistique.</p>
+  <p class="petit">Passez la souris ou le doigt sur un chiffre pour sa définition, cliquez pour le détail jour par jour.</p>
   <div class="grille" id="kpis"></div>
   <section class="carte prevision-jour" id="prevision" hidden></section>
 
@@ -119,13 +120,49 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!stats.length) { sous.textContent = "Pas encore assez de passages observés pour ce train."; return; }
   const s = stats.sort((a, b) => b.nb_passages - a.nb_passages)[0];
   sous.innerHTML = `${echapper(s.origine ?? "?")} → ${echapper(s.destination ?? "?")} · départ habituel ${s.heure_depart ?? "–"} · mission ${echapper(s.mission ?? "–")} · observé : ${stats.map((x) => ({ semaine: "en semaine", samedi: "le samedi", dimanche: "le dimanche" }[x.type_jour])).join(", ")}`;
+  // Période réellement couverte par les chiffres
+  const joursVus = [...new Set(passages.map((p) => p.jour))].sort();
+  const fmt = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  const periode = joursVus.length ? `du ${fmt(joursVus[0])} au ${fmt(joursVus.at(-1))} · ${s.nb_jours} jour${s.nb_jours > 1 ? "s" : ""} observé${s.nb_jours > 1 ? "s" : ""} (${({ semaine: "en semaine", samedi: "le samedi", dimanche: "le dimanche" })[s.type_jour]})` : "";
+  const kpi = (cle, ico, val, lib, couleur, extra = "") => `<div class="kpi kpi-detail" data-info="${cle}" data-periode="${echapper(periode)}" style="--kc:${couleur}">
+      <div class="kpi-ico">${icone(ico, 20)}</div><div class="val">${val}</div><div class="lib">${lib}</div>${extra}<span class="kpi-plus">Détail ›</span></div>`;
+  const cp = s.ponctualite >= 95 ? "var(--r-ok)" : s.ponctualite >= 85 ? "var(--r-moyen)" : "var(--r-ko)";
   kpis.innerHTML = `
-    <div class="kpi"><div class="val">${s.nb_jours >= 10 ? noteHtml(s.note) : "–"}</div><div class="lib">note indicative (10 jours minimum)</div></div>
-    <div class="kpi"><div class="val">${pct(s.ponctualite)}</div><div class="lib">passages à moins de 5 min</div></div>
-    <div class="kpi"><div class="val">${minSec(s.retard_moyen_s)}</div><div class="lib">retard moyen par arrêt</div></div>
-    <div class="kpi"><div class="val">${minSec(s.retard_p90_s)}</div><div class="lib">9 fois sur 10, retard inférieur à</div></div>
-    <div class="kpi"><div class="val">${pct(s.suppression)}</div><div class="lib">arrêts supprimés</div></div>
-    <div class="kpi"><div class="val">${s.nb_jours}</div><div class="lib">jours observés</div></div>`;
+    <div class="kpi kpi-detail kpi-fiab" data-info="fiabilite" data-periode="${echapper(periode)}" style="--kc:${cp}"><div class="kpi-ico">${icone("cible", 20)}</div>
+      <div class="val">${fiabilite(s.note, s.nb_jours < 10)}</div><div class="lib">niveau de fiabilité${s.nb_jours < 10 ? " (définitif à partir de 10 jours)" : ""}</div><span class="kpi-plus">Comprendre ›</span></div>
+    ${kpi("ponctualite", "horloge", pct(s.ponctualite, 0), "des passages à l’heure (moins de 5 min)", cp, `<div class="kpi-jauge"><i style="width:${s.ponctualite}%"></i></div>`)}
+    ${kpi("retard_moyen", "horloge", minSec(s.retard_moyen_s), "de retard moyen par arrêt", "#c2410c")}
+    ${kpi("p90", "cible", minSec(s.retard_p90_s), "9 fois sur 10, le retard reste sous cette valeur", "#7c3aed")}
+    ${kpi("suppression", "supprime", pct(s.suppression), "des arrêts supprimés", s.suppression > 0 ? "var(--r-ko)" : "var(--r-ok)")}
+    ${kpi("jours", "calendrier", s.nb_jours, "jours observés", "#1648ae")}`;
+
+  // Détail jour par jour, ouvert au clic sur un indicateur
+  const parJ = {};
+  for (const p of passages) {
+    const d = (parJ[p.jour] ??= { n: 0, ok: 0, supp: 0, retards: [] });
+    d.n++;
+    if (p.statut === "SUPPRIME") d.supp++;
+    else { const r = Math.max(0, p.retard_s ?? 0); d.retards.push(r); if (r < 300) d.ok++; }
+  }
+  const mesure = {
+    ponctualite: [(d) => d.ok / d.n * 100, (v) => pct(v, 0), 100, "À l’heure"],
+    retard_moyen: [(d) => d.retards.length ? d.retards.reduce((a, b) => a + b, 0) / d.retards.length : 0, minSec, null, "Retard moyen"],
+    p90: [(d) => { const r = [...d.retards].sort((a, b) => a - b); return r.length ? r[Math.min(r.length - 1, Math.floor(r.length * .9))] : 0; }, minSec, null, "9 fois sur 10 sous"],
+    suppression: [(d) => d.supp / d.n * 100, (v) => pct(v, 0), 100, "Supprimés"],
+    jours: [(d) => d.n, (v) => `${v} passages`, null, "Passages mesurés"],
+  };
+  for (const [cle, [f, aff, max, nom]] of Object.entries(mesure)) {
+    window.DETAILS_INFO[cle] = () => {
+      const lignes = Object.entries(parJ).sort(([a], [b]) => b.localeCompare(a)).map(([j, d]) => [j, f(d), d]);
+      const m = max ?? Math.max(1, ...lignes.map((l) => l[1]));
+      const coul = (v, d) => cle === "ponctualite" ? (v >= 95 ? "var(--r-ok)" : v >= 85 ? "var(--r-moyen)" : "var(--r-ko)") : cle === "suppression" ? (v > 0 ? "var(--r-ko)" : "var(--r-ok)") : cle === "jours" ? "#1648ae" : (v >= 300 ? "var(--r-ko)" : v >= 60 ? "var(--r-moyen)" : "var(--r-ok)");
+      return `<h3 class="fenetre-sous">Jour par jour</h3><table class="detail-jours"><thead><tr><th>Jour</th><th>${nom}</th><th></th><th>Passages</th></tr></thead><tbody>
+        ${lignes.map(([j, v, d]) => `<tr><td><a href="historique.html?n=${encodeURIComponent(n)}&date=${j}">${new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</a></td>
+          <td><strong>${aff(v)}</strong></td><td class="dj-barre"><i style="width:${Math.max(2, v / m * 100)}%;background:${coul(v, d)}"></i></td>
+          <td>${d.n}${d.supp ? ` <span class="rouge">(${d.supp} supp.)</span>` : ""}</td></tr>`).join("")}</tbody></table>
+        <p class="petit">Chaque ligne est un jour où le train a circulé. <a href="historique.html?n=${encodeURIComponent(n)}">Revoir un jour précis dans l’historique</a></p>`;
+    };
+  }
 
   afficherFrise(parGare, passages);
 

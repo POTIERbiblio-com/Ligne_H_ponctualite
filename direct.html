@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/aide.js" defer></script>
   <script src="assets/icones.js" defer></script>
   <script src="assets/stickers.js" defer></script>
   <script src="assets/espace.js" defer></script>
@@ -23,10 +24,10 @@
   <p class="chapo">Les trains en circulation en ce moment, leur retard et la ponctualité de la journée. Mise à jour automatique toutes les minutes.</p>
 
   <div class="grille" id="kpis">
-    <div class="kpi"><div class="val" id="k-circ">…</div><div class="lib">circulations estimées</div></div>
-    <div class="kpi"><div class="val" id="k-retard">…</div><div class="lib">en retard de 5 min ou plus</div></div>
-    <div class="kpi"><div class="val" id="k-ponct">…</div><div class="lib">ponctualité aujourd'hui (passages à moins de 5 min)</div></div>
-    <div class="kpi"><div class="val" id="k-supp">…</div><div class="lib">arrêts supprimés aujourd'hui</div></div>
+    <div class="kpi kpi-detail" data-info="circulations" data-periode="En ce moment"><div class="val" id="k-circ">…</div><div class="lib">circulations estimées</div></div>
+    <div class="kpi kpi-detail" data-info="en_retard" data-periode="En ce moment"><div class="val" id="k-retard">…</div><div class="lib">en retard de 5 min ou plus</div></div>
+    <div class="kpi kpi-detail" data-info="ponct_jour" data-periode="Aujourd’hui, depuis le premier train"><div class="val" id="k-ponct">…</div><div class="lib">ponctualité aujourd'hui (passages à moins de 5 min)</div></div>
+    <div class="kpi kpi-detail" data-info="supprimes_jour" data-periode="Aujourd’hui, depuis le premier train"><div class="val" id="k-supp">…</div><div class="lib">arrêts supprimés aujourd'hui</div></div>
   </div>
 
   <section class="bloc-carte" aria-labelledby="titre-carte">
