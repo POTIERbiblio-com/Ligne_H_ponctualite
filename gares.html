@@ -9,7 +9,11 @@
   <meta name="theme-color" content="#1d2330">
   <link rel="stylesheet" href="assets/style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/carte.js" defer></script>
   <script src="assets/photos.js" defer></script>
 </head>
 <body>
@@ -28,6 +32,15 @@
 
   <div id="gare-visuel"></div>
   <div class="grille" id="kpis"></div>
+
+  <div class="gare-vue" style="margin-top:18px">
+    <section class="tableau-departs" aria-live="polite">
+      <h2>Prochains départs <small id="maj-departs"></small></h2>
+      <div id="departs"><p class="vide">Chargement…</p></div>
+      <p class="pied">Horaires et retards transmis par PRIM pour les deux prochaines heures. Mise à jour chaque minute.</p>
+    </section>
+    <section class="bloc-carte"><div id="carte-gare" class="carte-ligne mini" role="region" aria-label="Carte de la ligne autour de la gare"></div></section>
+  </div>
 
   <div class="deux-col" style="margin-top:18px">
     <section class="carte">
@@ -73,7 +86,37 @@ document.addEventListener("DOMContentLoaded", async () => {
   [gare, tj].forEach((el) => el.addEventListener("input", afficher));
   afficher();
   tableau();
+  creerCarteLigne("carte-gare", { gare: gare.value, zoom: 13, legende: false, etiquettes: false }).then((c) => { carteGare = c; });
+  setInterval(() => afficherDeparts(gare.value), 60000);
 });
+
+let carteGare = null, demandeDeparts = 0;
+async function afficherDeparts(nom) {
+  const demande = ++demandeDeparts;
+  const box = document.getElementById("departs");
+  const g = G.gares.find((x) => x.nom === nom);
+  if (!g) return;
+  try {
+    const de = new Date(Date.now() - 2 * 60000).toISOString(), a = new Date(Date.now() + 2 * 3600000).toISOString();
+    const rows = await api(`passages?gare_id=eq.${encodeURIComponent(g.id)}&heure_prevue=gte.${de}&heure_prevue=lte.${a}&order=heure_prevue&limit=60&select=numero,mission,destination,heure_prevue,heure_estimee,retard_s,statut`);
+    if (demande !== demandeDeparts) return;
+    const vus = new Set(), maintenant = Date.now();
+    const departs = rows.filter((r) => r.destination !== nom && r.numero && !vus.has(r.numero) && vus.add(r.numero))
+      .filter((r) => r.statut !== "REALISE" && Date.parse(r.heure_estimee ?? r.heure_prevue) >= maintenant - 60000).slice(0, 8);
+    document.getElementById("maj-departs").textContent = `à ${heureLocale(new Date())}`;
+    box.innerHTML = departs.map((r) => {
+      const supp = r.statut === "SUPPRIME", retard = r.retard_s ?? 0;
+      const decale = !supp && retard >= 60 && r.heure_estimee;
+      const etat = supp ? ["r-ko", "Supprimé"] : retard >= 300 ? ["r-ko", `+${Math.round(retard / 60)} min`] : retard >= 60 ? ["r-moyen", `+${Math.round(retard / 60)} min`] : ["r-ok", "À l’heure"];
+      return `<div class="depart-ligne">
+        <div class="heure">${decale ? `<s>${heureLocale(r.heure_prevue)}</s>${heureLocale(r.heure_estimee)}` : heureLocale(r.heure_prevue)}</div>
+        <div class="dest">${echapper(r.destination ?? "?")}<small><a href="train.html?n=${encodeURIComponent(r.numero)}">Train ${echapper(r.numero)}</a>${r.mission ? ` · ${echapper(r.mission)}` : ""}</small></div>
+        <span class="etat-depart ${etat[0]}">${etat[1]}</span></div>`;
+    }).join("") || `<p class="vide">Aucun départ transmis par PRIM pour les deux prochaines heures. Le flux en direct ne couvre souvent que les trains déjà proches.</p>`;
+  } catch {
+    if (demande === demandeDeparts) box.innerHTML = `<p class="vide">Départs en direct momentanément indisponibles.</p>`;
+  }
+}
 
 const touche = (avis, nom) => concerneGare(avis, nom);
 const fmtNb = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("fr-FR"));
@@ -92,6 +135,8 @@ async function afficher() {
     + `<div class="actions" style="margin-bottom:14px"><a class="bouton" href="itineraire.html?dep=${encodeURIComponent(nom)}">Préparer un départ d’ici</a><a href="galerie.html?q=${encodeURIComponent(nom)}">Photos de la gare</a></div>`;
   gererPhotos(gareVisuel);
   history.replaceState(null, "", `?g=${encodeURIComponent(nom)}`);
+  afficherDeparts(nom);
+  carteGare?.centrerSur(nom);
   const s = G.stats.find((x) => x.gare === nom);
   const v = G.vals.find((x) => x.gare_nom === nom);
   const pannes = G.pert.filter((p) => estAscenseur(p) && touche(p, nom));

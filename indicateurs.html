@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#183c32">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
   <script src="assets/dashboard.js" defer></script>
 </head>
@@ -29,6 +30,17 @@
     <section class="carte"><h3>Ponctualité des voyageurs</h3><p class="section-note">Part des voyageurs arrivés avec moins de 5 minutes de retard. Source SNCF Voyageurs.</p><div id="monthly"><p class="petit">Chargement…</p></div></section>
     <section class="carte"><h3>Arrivées confirmées aujourd’hui</h3><p class="section-note">Écart entre l’arrivée réelle et l’horaire prévu pour les arrêts documentés. Les suppressions figurent dans leur propre indicateur.</p><div id="delay-bands"><p class="petit">Chargement…</p></div></section>
   </div>
+
+  <div class="section-titre"><h2>La ponctualité heure par heure</h2><p class="petit">Part des passages à moins de 5 min, mesurée par Ponctu’H</p></div>
+  <section class="carte">
+    <div id="chaleur" class="chaleur" role="img" aria-label="Carte de chaleur de la ponctualité par jour et par heure"><p class="petit">Chargement…</p></div>
+    <div class="echelle-chaleur">
+      <span><i style="background:#1d7a46"></i>98 % et plus</span><span><i style="background:#58b27a"></i>95 à 98 %</span>
+      <span><i style="background:#c7e3a6"></i>90 à 95 %</span><span><i style="background:#f3c26b"></i>80 à 90 %</span>
+      <span><i style="background:#d9534f"></i>moins de 80 %</span><span><i style="background:#eceff3"></i>pas de train mesuré</span>
+    </div>
+    <p class="petit">Chaque case regroupe les passages en gare prévus dans l’heure. Survolez une case pour le détail.</p>
+  </section>
 
   <div class="section-titre"><h2>Avant de partir</h2><a href="direct.html">Voir tous les avis trafic</a></div>
   <div class="info-grille">

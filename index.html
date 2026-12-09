@@ -9,7 +9,11 @@
   <meta name="theme-color" content="#183c32">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/voyage.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/carte.js" defer></script>
   <script src="assets/accueil.js" defer></script>
 </head>
 <body class="accueil-voyage">
@@ -49,6 +53,12 @@
     <a class="bouton ligne" href="direct.html">Voir les départs et avis <span aria-hidden="true">↗</span></a>
   </section>
 
+  <section class="bloc-carte" aria-labelledby="titre-carte">
+    <div class="entete-carte"><h2 id="titre-carte">La ligne H en ce moment</h2><div class="resume-direct" id="resume-accueil"><span><i class="pastille-vivante"></i>Chargement des trains…</span></div></div>
+    <div id="carte-accueil" class="carte-ligne compacte" role="region" aria-label="Carte de la ligne H avec les trains en circulation"></div>
+    <div class="pied-carte">Tracé réel des voies et position estimée de chaque train entre deux gares, d’après les horaires transmis par PRIM. Touchez un train ou une gare pour le détail. <a href="direct.html">Tous les départs en direct</a></div>
+  </section>
+
   <section class="voyage-usages" aria-labelledby="titre-usages">
     <h2 id="titre-usages">Et pour votre prochain trajet ?</h2>
     <div class="cartes-voyage">
@@ -68,5 +78,6 @@
   </section>
   <div class="voyage-bas"><a href="galerie.html">Voir la photothèque de la ligne</a><a href="indicateurs.html">Consulter les chiffres de ponctualité</a></div>
 </main>
+<script>document.addEventListener("DOMContentLoaded", () => creerCarteLigne("carte-accueil", { onDonnees: (d) => resumeDirect("resume-accueil", d) }));</script>
 </body>
 </html>

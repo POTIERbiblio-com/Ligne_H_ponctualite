@@ -69,7 +69,30 @@ async function dashboardTrafic() {
   }
 }
 
-Promise.allSettled([dashboardOfficiel(), dashboardArrivees(), dashboardTrafic()]);
+async function dashboardChaleur() {
+  const box = element("chaleur");
+  try {
+    const rows = await api("stats_jour_heure?select=jour,heure,nb,ponctualite,retard_moyen_s&order=jour.desc,heure&limit=2000");
+    if (!rows.length) { box.textContent = "Pas encore assez de passages mesurés."; return; }
+    const jours = [...new Set(rows.map((r) => r.jour))].slice(0, 21);
+    const heures = [];
+    for (let h = Math.min(...rows.map((r) => r.heure)); h <= Math.max(...rows.map((r) => r.heure)); h++) heures.push(h);
+    const cle = Object.fromEntries(rows.map((r) => [`${r.jour}|${r.heure}`, r]));
+    const couleur = (p) => p >= 98 ? "#1d7a46" : p >= 95 ? "#58b27a" : p >= 90 ? "#c7e3a6" : p >= 80 ? "#f3c26b" : "#d9534f";
+    const libJour = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+    box.style.gridTemplateColumns = `auto repeat(${heures.length}, minmax(22px, 1fr))`;
+    box.innerHTML = `<span></span>${heures.map((h) => `<span class="lib-h">${h}h</span>`).join("")}`
+      + jours.map((j) => `<span class="lib-j">${libJour(j)}</span>` + heures.map((h) => {
+        const r = cle[`${j}|${h}`];
+        return r ? `<span class="c" style="background:${couleur(r.ponctualite)}" title="${libJour(j)}, ${h} h : ${pct(r.ponctualite)} à l’heure · retard moyen ${minSec(r.retard_moyen_s)} · ${r.nb} passages"></span>`
+          : `<span class="c" style="background:#eceff3" title="${libJour(j)}, ${h} h : pas de passage mesuré"></span>`;
+      }).join("")).join("");
+  } catch {
+    box.textContent = "Carte de chaleur momentanément indisponible.";
+  }
+}
+
+Promise.allSettled([dashboardOfficiel(), dashboardArrivees(), dashboardTrafic(), dashboardChaleur()]);
 setInterval(() => {
   dashboardArrivees();
   dashboardTrafic();

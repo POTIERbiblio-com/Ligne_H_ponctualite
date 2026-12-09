@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1d2330">
   <link rel="stylesheet" href="assets/style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -29,14 +30,20 @@
     <p class="petit" id="etat-alerte">Vous recevrez une notification si ce train est en retard ou supprimé, au maximum une fois par jour. Sur iPhone, ajoutez d'abord Ponctu'H à l'écran d'accueil (Partager → « Sur l'écran d'accueil »).</p>
   </section>
 
+  <h2>Le parcours, arrêt par arrêt</h2>
+  <section class="carte">
+    <p class="petit" id="etat-jour"></p>
+    <ol class="frise" id="frise" aria-label="Arrêts du train dans l'ordre"></ol>
+    <div class="legende-frise">
+      <span><i class="pt r-ok"></i>95 % à l’heure ou plus</span><span><i class="pt r-moyen"></i>85 à 95 %</span><span><i class="pt r-ko"></i>moins de 85 %</span>
+      <span><i class="pt" style="background:var(--accent)"></i>prochain arrêt du train aujourd’hui</span>
+    </div>
+  </section>
+
   <h2>Retard au dernier arrêt renseigné, jour par jour</h2>
   <section class="carte"><div class="graphe"><canvas id="g"></canvas></div>
     <p class="petit">Une barre rouge signale une suppression complète ou partielle renseignée ce jour-là.</p></section>
 
-  <h2>Gare par gare</h2>
-  <section class="carte"><div class="table-defile"><table>
-    <thead><tr><th>Heure prévue</th><th>Gare</th><th>Ponctualité</th><th>Retard moyen</th><th>Suppressions</th><th>Passages</th></tr></thead>
-    <tbody id="gares"></tbody></table></div></section>
 </main>
 <script>
 async function initAlerte(n) {
@@ -70,6 +77,40 @@ async function initAlerte(n) {
   rafraichir().catch(() => {});
 }
 
+// Frise : arrêts habituels du train, fiabilité de chacun et situation du jour
+function afficherFrise(parGare, passages) {
+  const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const duJour = Object.fromEntries(passages.filter((p) => p.jour === auj).map((p) => [p.gare_id, p]));
+  const maintenant = Date.now();
+  const t = (p) => Date.parse(p.heure_estimee ?? p.heure_prevue);
+  const ordonnes = parGare.map((g) => ({ ...g, jour: duJour[g.gare_id] }));
+  const actifs = ordonnes.filter((g) => g.jour && g.jour.statut !== "SUPPRIME");
+  const passes = actifs.filter((g) => t(g.jour) <= maintenant), avenir = actifs.filter((g) => t(g.jour) > maintenant);
+  const prochain = passes.length && avenir.length ? avenir[0].gare_id : null;
+  const etat = document.getElementById("etat-jour");
+  if (!actifs.length && !ordonnes.some((g) => g.jour)) etat.textContent = "Pas d’horaire reçu aujourd’hui pour ce train (il ne circule peut-être pas ce jour, ou pas encore dans le flux).";
+  else if (prochain) etat.innerHTML = `<strong>En ce moment :</strong> entre ${echapper(passes.at(-1).gare)} et ${echapper(avenir[0].gare)}.`;
+  else if (!passes.length) etat.innerHTML = `<strong>Aujourd’hui :</strong> pas encore parti.`;
+  else etat.innerHTML = `<strong>Aujourd’hui :</strong> trajet terminé.`;
+
+  frise.innerHTML = ordonnes.map((g, i) => {
+    const cls = g.ponctualite >= 95 ? "r-ok" : g.ponctualite >= 85 ? "r-moyen" : "r-ko";
+    const p = g.jour;
+    let auj = "";
+    if (p?.statut === "SUPPRIME") auj = `<span class="badge b-ko">Supprimé aujourd’hui</span>`;
+    else if (p && t(p) <= maintenant) auj = (p.retard_s ?? 0) >= 60 ? `<span class="badge ${(p.retard_s ?? 0) >= 300 ? "b-ko" : "b-moyen"}">Passé · +${Math.round(p.retard_s / 60)} min</span>` : `<span class="badge b-ok">Passé à l’heure</span>`;
+    else if (p) auj = `<span class="badge b-neutre">${(p.retard_s ?? 0) >= 60 ? `Prévu +${Math.round(p.retard_s / 60)} min` : `Prévu ${heureLocale(p.heure_prevue)}`}</span>`;
+    const classes = [i === 0 || i === ordonnes.length - 1 ? "terminus" : "", p && t(p) <= maintenant && p.statut !== "SUPPRIME" ? "passe" : "", g.gare_id === prochain ? "actuel" : ""].join(" ");
+    return `<li class="${classes}">
+      <span class="h">${g.heure}</span>
+      <span class="point ${cls}" title="${pct(g.ponctualite)} à l’heure"></span>
+      <span class="nom"><a href="gares.html?g=${encodeURIComponent(g.gare)}">${echapper(g.gare)}</a>
+        <small>${pct(g.ponctualite, 0)} à l’heure · retard moyen ${minSec(g.retard_moyen_s)}${g.suppression > 0 ? ` · ${pct(g.suppression, 0)} supprimé` : ""}</small>
+        <span class="jauge"><i style="width:${Math.max(3, g.ponctualite)}%;background:var(--${cls})"></i></span></span>
+      <span class="aujourdhui">${auj}</span></li>`;
+  }).join("");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   const n = new URLSearchParams(location.search).get("n");
   if (!n) { titre.textContent = "Train introuvable"; return; }
@@ -80,7 +121,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const [stats, parGare, passages] = await Promise.all([
     api(`stats_trains?numero=eq.${nq}`),
     api(`stats_trains_gares?numero=eq.${nq}&order=heure`),
-    api(`passages?numero=eq.${nq}&select=jour,course,gare_id,heure_prevue,retard_s,statut&order=heure_prevue&limit=20000`),
+    api(`passages?numero=eq.${nq}&select=jour,course,gare_id,heure_prevue,heure_estimee,retard_s,statut&order=heure_prevue&limit=20000`),
   ]);
   if (!stats.length) { sous.textContent = "Pas encore assez de passages observés pour ce train."; return; }
   const s = stats.sort((a, b) => b.nb_passages - a.nb_passages)[0];
@@ -93,8 +134,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     <div class="kpi"><div class="val">${pct(s.suppression)}</div><div class="lib">arrêts supprimés</div></div>
     <div class="kpi"><div class="val">${s.nb_jours}</div><div class="lib">jours observés</div></div>`;
 
-  gares.innerHTML = parGare.map((g) => `<tr><td>${g.heure}</td><td>${echapper(g.gare)}</td><td>${pct(g.ponctualite)}</td>
-    <td>${minSec(g.retard_moyen_s)}</td><td>${pct(g.suppression)}</td><td>${g.nb}</td></tr>`).join("");
+  afficherFrise(parGare, passages);
 
   // Retard au terminus : dernier arrêt de chaque course
   const parJour = {};

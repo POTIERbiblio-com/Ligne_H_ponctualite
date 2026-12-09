@@ -1,0 +1,92 @@
+/* Ponctu'H — carte en direct, tableau des départs, frise du parcours, carte de chaleur */
+:root { --r-ok: #1f8a4c; --r-moyen: #d98a1a; --r-ko: #c0392b; --r-inconnu: #7b8794; --ligne-h: #84653d; }
+
+/* Carte */
+.bloc-carte { background: var(--carte, #fff); border: 1px solid var(--trait); border-radius: 20px; overflow: hidden; margin: 18px 0; }
+.bloc-carte .entete-carte { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--trait); }
+.bloc-carte h2 { margin: 0; font-size: 1.2rem; }
+.carte-ligne { height: 480px; background: #e9ecef; }
+.carte-ligne.compacte { height: 360px; }
+.carte-ligne.mini { height: 300px; }
+.resume-direct { display: flex; flex-wrap: wrap; gap: 8px; }
+.resume-direct span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #f1f4f8; font-size: .86rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.resume-direct .pastille-vivante { width: 9px; height: 9px; border-radius: 50%; background: var(--r-ok); box-shadow: 0 0 0 0 #1f8a4c88; animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 #1f8a4c88; } 70% { box-shadow: 0 0 0 9px #1f8a4c00; } 100% { box-shadow: 0 0 0 0 #1f8a4c00; } }
+@media (prefers-reduced-motion: reduce) { .resume-direct .pastille-vivante, .frise .actuel .point { animation: none; } }
+.pied-carte { padding: 9px 18px; font-size: .8rem; color: var(--doux); border-top: 1px solid var(--trait); }
+
+.train-pin { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 5px #0005; color: currentColor; }
+.train-pin svg { width: 18px; height: 18px; }
+.train-pin.r-ok { background: var(--r-ok); color: var(--r-ok); }
+.train-pin.r-moyen { background: var(--r-moyen); color: var(--r-moyen); }
+.train-pin.r-ko { background: var(--r-ko); color: var(--r-ko); }
+.train-pin.r-inconnu { background: var(--r-inconnu); color: var(--r-inconnu); }
+.leaflet-marker-icon { transition: transform 2.8s linear; }
+@media (prefers-reduced-motion: reduce) { .leaflet-marker-icon { transition: none; } }
+.leaflet-zoom-anim .leaflet-marker-icon { transition: none; }
+
+.etiquette-gare { font: 600 11.5px/1.25 system-ui, sans-serif; padding: 2px 6px; border-radius: 6px; box-shadow: 0 1px 3px #0002; }
+.etiquette-gare .carte-alerte, .etiquette-gare .carte-incident { display: block; font-weight: 500; }
+.carte-alerte { color: var(--r-ko); font-weight: 650; }
+.carte-incident { color: #9a5a00; }
+.legende-carte { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 9px 18px; border-top: 1px solid var(--trait); font-size: .8rem; color: var(--doux); }
+.legende-carte span { display: flex; align-items: center; gap: 7px; }
+.pt { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px #0002; }
+.pt.r-ok { background: var(--r-ok); } .pt.r-moyen { background: var(--r-moyen); } .pt.r-ko { background: var(--r-ko); }
+.pt.gare-asc { background: #fff; border: 3px solid var(--r-ko); box-shadow: none; }
+.pt.gare-inc { background: #f0a24b; border: 2px solid var(--ligne-h); box-shadow: none; }
+@media (max-width: 760px) { .carte-ligne { height: 400px; } .carte-ligne.compacte { height: 320px; } .legende-carte { padding: 8px 12px; } }
+
+/* Tableau des prochains départs */
+.tableau-departs { background: #13213a; color: #f4f7fb; border-radius: 18px; padding: 16px 18px 12px; }
+.tableau-departs h2 { color: #fff; margin: 0 0 10px; font-size: 1.15rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tableau-departs h2 small { font-weight: 500; font-size: .8rem; color: #b8c4d8; }
+.depart-ligne { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid #ffffff1f; }
+.depart-ligne .heure { font: 700 1.3rem/1 ui-monospace, "SFMono-Regular", Menlo, monospace; color: #ffd35c; font-variant-numeric: tabular-nums; }
+.depart-ligne .heure s { display: block; font-size: .78rem; color: #8d9ab0; font-weight: 500; margin-bottom: 2px; }
+.depart-ligne .dest { font-weight: 700; }
+.depart-ligne .dest small { display: block; font-weight: 500; color: #b8c4d8; font-size: .8rem; }
+.depart-ligne .dest a { color: inherit; }
+.etat-depart { font-weight: 700; font-size: .82rem; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.etat-depart.r-ok { background: #1f8a4c33; color: #7be0a4; }
+.etat-depart.r-moyen { background: #d98a1a33; color: #ffc46b; }
+.etat-depart.r-ko { background: #c0392b40; color: #ff9b90; }
+.tableau-departs .vide { color: #b8c4d8; }
+.tableau-departs .pied { font-size: .76rem; color: #8d9ab0; margin: 8px 0 0; }
+.gare-vue { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; margin: 0 0 18px; }
+.gare-vue .bloc-carte { margin: 0; }
+@media (max-width: 860px) { .gare-vue { grid-template-columns: 1fr; } }
+
+/* Frise du parcours */
+.frise { list-style: none; margin: 0; padding: 0; position: relative; }
+.frise li { display: grid; grid-template-columns: 58px 28px 1fr auto; gap: 10px; align-items: center; min-height: 46px; position: relative; }
+.frise li::before { content: ""; position: absolute; left: 81px; top: 0; bottom: 0; width: 4px; background: var(--ligne-h); opacity: .85; }
+.frise li:first-child::before { top: 50%; }
+.frise li:last-child::before { bottom: 50%; }
+.frise li.passe::before { opacity: .35; }
+.frise .h { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.frise .h small { display: block; font-weight: 500; font-size: .75rem; color: var(--doux); }
+.frise .point { z-index: 1; justify-self: center; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--ligne-h); background: #fff; }
+.frise .point.r-ok { border-color: var(--r-ok); } .frise .point.r-moyen { border-color: var(--r-moyen); } .frise .point.r-ko { border-color: var(--r-ko); background: #fde3e0; }
+.frise .terminus .point { width: 20px; height: 20px; border-width: 4px; }
+.frise .actuel .point { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 0 #1648ae66; animation: pulse-bleu 2s infinite; }
+@keyframes pulse-bleu { 0% { box-shadow: 0 0 0 0 #1648ae66; } 70% { box-shadow: 0 0 0 10px #1648ae00; } 100% { box-shadow: 0 0 0 0 #1648ae00; } }
+.frise .nom { font-weight: 650; padding: 6px 0; }
+.frise .nom a { color: inherit; text-decoration: none; }
+.frise .nom a:hover { text-decoration: underline; }
+.frise .jauge { display: block; height: 6px; background: #e6e9ef; border-radius: 3px; margin-top: 5px; max-width: 260px; overflow: hidden; }
+.frise .jauge i { display: block; height: 100%; border-radius: 3px; }
+.frise .nom small { display: block; color: var(--doux); font-weight: 500; font-size: .78rem; }
+.frise .aujourdhui { font-size: .82rem; }
+.legende-frise { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; color: var(--doux); margin-top: 12px; }
+.legende-frise span { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 600px) { .frise li { grid-template-columns: 48px 24px 1fr; } .frise li::before { left: 68px; } .frise .aujourdhui { grid-column: 3; justify-self: start; margin-bottom: 6px; } }
+
+/* Carte de chaleur */
+.chaleur { display: grid; gap: 2px; font-size: .72rem; overflow-x: auto; }
+.chaleur .c { height: 24px; border-radius: 4px; min-width: 22px; }
+.chaleur .lib-j { white-space: nowrap; padding-right: 8px; color: var(--doux); display: flex; align-items: center; font-weight: 600; }
+.chaleur .lib-h { text-align: center; color: var(--doux); }
+.echelle-chaleur { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: .8rem; color: var(--doux); }
+.echelle-chaleur span { display: inline-flex; align-items: center; gap: 5px; }
+.echelle-chaleur i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }

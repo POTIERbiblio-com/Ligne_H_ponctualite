@@ -8,7 +8,11 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1d2330">
   <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
+  <script src="assets/carte.js" defer></script>
 </head>
 <body>
 <main>
@@ -21,6 +25,12 @@
     <div class="kpi"><div class="val" id="k-ponct">…</div><div class="lib">ponctualité aujourd'hui (passages à moins de 5 min)</div></div>
     <div class="kpi"><div class="val" id="k-supp">…</div><div class="lib">arrêts supprimés aujourd'hui</div></div>
   </div>
+
+  <section class="bloc-carte" aria-labelledby="titre-carte">
+    <div class="entete-carte"><h2 id="titre-carte">Carte en direct</h2><div class="resume-direct" id="resume-direct"><span><i class="pastille-vivante"></i>Chargement…</span></div></div>
+    <div id="carte-direct" class="carte-ligne" role="region" aria-label="Carte de la ligne H avec les trains en circulation"></div>
+    <div class="pied-carte">Les trains avancent sur la carte entre deux gares selon leurs horaires estimés. Couleur : retard au prochain arrêt.</div>
+  </section>
 
   <div class="deux-col" style="margin-top:18px">
     <section class="carte"><h2 style="margin-top:0">Vers Paris Gare du Nord</h2><div id="retour"></div></section>
@@ -117,7 +127,7 @@ async function chargerTrafic() {
     document.getElementById("trafic").innerHTML = `<p class="vide">Info trafic indisponible pour le moment.</p>`;
   }
 }
-document.addEventListener("DOMContentLoaded", () => { charger(); chargerTrafic(); setInterval(charger, 60000); setInterval(chargerTrafic, 300000); });
+document.addEventListener("DOMContentLoaded", () => { creerCarteLigne("carte-direct", { onDonnees: (d) => resumeDirect("resume-direct", d) }); charger(); chargerTrafic(); setInterval(charger, 60000); setInterval(chargerTrafic, 300000); });
 </script>
 </body>
 </html>

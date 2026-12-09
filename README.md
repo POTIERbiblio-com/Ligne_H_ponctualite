@@ -17,6 +17,7 @@ Projet personnel de Julie Potier (BUT QLIO), réalisé à partir de données pub
 | Fonction Supabase `envoi-alertes` | Toutes les 2 min : notifications Web Push aux abonnés dont le train est en retard ou supprimé |
 | Vues `stats_*` (rafraîchies toutes les 10 min) | Fiches train, indicateurs journaliers, Pareto gares, tranches horaires, météo |
 | Fonction SQL `quel_train()` | Fréquence d’arrivée à temps par train, sur les jours documentés du trajet |
+| Fonction Supabase `import-trace` | Chaque mois : tracé réel des voies de la Ligne H (IDFM) → `trace_ligne`, pour la carte |
 | Ce dépôt (GitHub Pages) | Site statique HTML/JS, installable comme une appli (PWA) |
 
 ## Pages
@@ -27,6 +28,13 @@ Projet personnel de Julie Potier (BUT QLIO), réalisé à partir de données pub
 - `gares.html` : accessibilité, ascenseurs, affluence horaire, validations et ponctualité par gare
 - `qualite.html` : carte p, carte X-mR, Pareto, ponctualité par heure, effet de la pluie
 - `apropos.html` : méthode, définitions, sources, limites
+
+## Visuels
+
+- Carte en direct (accueil, En direct) : tracé réel des voies, gares, trains positionnés entre deux gares et colorés selon leur retard, gares avec avis ou ascenseur en panne (`assets/carte.js`, Leaflet, fond CARTO/OpenStreetMap).
+- Fiche gare : tableau des prochains départs et mini-carte.
+- Fiche train : frise du parcours arrêt par arrêt, avec la fiabilité de chaque arrêt et la position du jour.
+- Indicateurs : carte de chaleur de la ponctualité par jour et par heure (`stats_jour_heure`).
 
 ## Comment lire les chiffres
 
