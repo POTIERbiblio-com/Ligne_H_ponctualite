@@ -50,30 +50,67 @@ function compterVisite() {
 }
 
 const PAGES = [
-  ["index.html", "Accueil"],
-  ["itineraire.html", "Préparer mon trajet"],
-  ["direct.html", "En direct"],
-  ["gares.html", "Gares"],
-  ["planb.html", "Plan B"],
-  ["bilan.html", "Mon bilan"],
-  ["galerie.html", "Photothèque"],
+  ["index.html", "Accueil", "gare"],
+  ["itineraire.html", "Itinéraire", "fleche"],
+  ["direct.html", "En direct", "train"],
+  ["gares.html", "Gares", "gare"],
+  ["trains.html", "Trains", "train"],
+  ["historique.html", "Historique", "horloge"],
+  ["planb.html", "Plan B", "alerte"],
 ];
+const PAGES_PLUS = [
+  ["bilan.html", "Mon bilan voyageur"],
+  ["indicateurs.html", "Indicateurs de la ligne"],
+  ["qualite.html", "Analyse qualité"],
+  ["galerie.html", "Photothèque"],
+  ["apropos.html", "À propos et méthode"],
+];
+const ONGLETS_MOBILE = [
+  ["index.html", "Accueil", "gare"], ["direct.html", "Direct", "train"], ["gares.html", "Gares", "cible"],
+  ["planb.html", "Plan B", "alerte"], ["espace.html", "Mon espace", "fauteuil"],
+];
+const PICTO_MENU = {
+  gare: '<path d="M3 10 12 4l9 6"/><path d="M5 10v10h14V10M9 20v-5h6v5"/>',
+  train: '<path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M4 10h16M8 18l-2 3M16 18l2 3"/>',
+  fleche: '<path d="M5 12h14M13 6l6 6-6 6"/>', horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alerte: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5h.01"/>', cible: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>',
+  fauteuil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+};
+const picto = (n, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICTO_MENU[n] ?? PICTO_MENU.gare}</svg>`;
 
 function habillage() {
   const ici = location.pathname.split("/").pop() || "index.html";
-  const nav = PAGES.map(([f, t]) => `<a href="${f}" ${f === ici ? 'class="actif" aria-current="page"' : ""}>${t}</a>`).join("");
+  const actif = (f) => (f === ici ? 'class="actif" aria-current="page"' : "");
+  let prenom = "";
+  try { prenom = JSON.parse(localStorage.getItem("ph_espace") ?? "null")?.prenom ?? ""; } catch { /* rien */ }
+  const nav = PAGES.map(([f, t]) => `<a href="${f}" ${actif(f)}>${t}</a>`).join("");
+  const plus = PAGES_PLUS.map(([f, t]) => `<a href="${f}" ${actif(f)}>${t}</a>`).join("");
   document.body.insertAdjacentHTML("afterbegin", `
+    <a class="aller-contenu" href="#contenu">Aller au contenu</a>
     <header class="site"><div class="barre">
       <a class="logo" href="index.html"><span class="pastille">H</span> Ponctu'H</a>
-      <nav class="menu" aria-label="Navigation principale">${nav}</nav>
-    </div></header>`);
+      <nav class="menu" aria-label="Navigation principale">${nav}
+        <details class="menu-plus"><summary>Plus</summary><div class="menu-plus-liste">${plus}</div></details>
+      </nav>
+      <a class="bouton-espace ${ici === "espace.html" ? "actif" : ""}" href="espace.html">${picto("fauteuil", 18)}<span>${prenom ? echapper(prenom) : "Mon espace"}</span></a>
+      <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="menu-mobile">${picto("menu", 22)}<span class="sr">Menu</span></button>
+    </div>
+    <nav class="menu-mobile" id="menu-mobile" hidden aria-label="Toutes les pages">${PAGES.concat(PAGES_PLUS, [["espace.html", "Mon espace"]]).map(([f, t]) => `<a href="${f}" ${actif(f)}>${t}</a>`).join("")}</nav>
+    </header>`);
   document.body.insertAdjacentHTML("beforeend", `
+    <nav class="onglets-mobile" aria-label="Accès rapide">${ONGLETS_MOBILE.map(([f, t, p]) => `<a href="${f}" ${actif(f)}>${picto(p, 22)}<span>${t}</span></a>`).join("")}</nav>
     <footer class="site"><div>
       Ponctu'H est un projet indépendant, sans lien avec SNCF ni Île-de-France Mobilités.
       Données temps réel : Île-de-France Mobilités (plateforme PRIM) · Météo : Open-Meteo.
       Les tableaux en direct s’appuient sur les horaires et les estimations transmises par PRIM.
-      <a href="apropos.html">Méthode et sources</a> · <a href="trains.html">Fiches train</a> · <a href="indicateurs.html">Indicateurs de la ligne</a>.
+      <a href="apropos.html">Méthode et sources</a> · <a href="indicateurs.html">Indicateurs</a> · <a href="qualite.html">Analyse qualité</a> · <a href="galerie.html">Photothèque</a>.
     </div></footer>`);
+  const main = document.querySelector("main");
+  if (main && !main.id) main.id = "contenu";
+  const bouton = document.querySelector(".bouton-menu"), menu = document.getElementById("menu-mobile");
+  bouton?.addEventListener("click", () => { const ouvert = menu.hidden; menu.hidden = !ouvert; bouton.setAttribute("aria-expanded", String(ouvert)); });
+  document.addEventListener("click", (e) => { const d = document.querySelector(".menu-plus"); if (d?.open && !d.contains(e.target)) d.open = false; });
   compterVisite();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

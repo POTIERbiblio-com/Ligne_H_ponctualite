@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remonter le temps — Ponctu'H</title>
+  <meta name="description" content="Revoyez ce qui s'est passé sur la Ligne H un jour passé : un trajet, un train ou une gare, avec les heures prévues et réelles, et le calendrier de la ponctualité.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
+</head>
+<body>
+<main>
+  <section class="espace-hero">
+    <div id="hero-sticker"></div>
+    <div><h1>Remonter le temps</h1>
+      <p class="chapo" style="margin:0">Que s’est-il passé un jour donné ? Revoyez un trajet, un train ou une gare avec les heures prévues et réelles, puis parcourez le calendrier mois par mois.</p></div>
+  </section>
+
+  <div class="onglets-mode" role="tablist" aria-label="Que voulez-vous revoir ?">
+    <button role="tab" data-mode="trajet">Un trajet</button><button role="tab" data-mode="train">Un train</button><button role="tab" data-mode="gare">Une gare</button>
+  </div>
+
+  <section class="carte">
+    <form class="form-trajet" id="f" onsubmit="return false">
+      <label data-pour="trajet gare" id="l-dep"><span id="lib-dep">Je pars de</span> <select name="dep"></select></label>
+      <label data-pour="trajet">Je vais à <select name="arr"></select></label>
+      <label data-pour="train">Numéro du train <input name="n" inputmode="numeric" maxlength="8" placeholder="ex. 123460" list="liste-trains"><datalist id="liste-trains"></datalist></label>
+      <label>Le <input type="date" name="date" required></label>
+      <label data-pour="trajet gare">Vers <input type="time" name="h" value="08:00"></label>
+      <button class="bouton" type="submit">Revoir ce jour</button>
+    </form>
+    <div class="raccourcis-dates" id="dates-rapides"></div>
+  </section>
+
+  <section class="carte" id="resultat" aria-live="polite"></section>
+
+  <section class="carte">
+    <div class="bloc-titre"><h2 style="margin:0" id="titre-cal">Calendrier</h2>
+      <div class="nav-mois"><button type="button" class="bouton-lien" id="mois-avant" aria-label="Mois précédent">‹</button><strong id="mois-lib"></strong><button type="button" class="bouton-lien" id="mois-apres" aria-label="Mois suivant">›</button></div></div>
+    <div class="calendrier" id="cal" role="grid" aria-label="Ponctualité jour par jour"></div>
+    <div class="echelle-chaleur">
+      <span><i style="background:#1d7a46"></i>98 % et plus</span><span><i style="background:#58b27a"></i>95 à 98 %</span><span><i style="background:#c7e3a6"></i>90 à 95 %</span>
+      <span><i style="background:#f3c26b"></i>80 à 90 %</span><span><i style="background:#d9534f"></i>moins de 80 %</span><span><i style="background:#eceff3"></i>non mesuré</span>
+    </div>
+    <p class="petit">Part des passages à moins de 5 min pour la sélection. Mesures disponibles depuis le 6 décembre 2026, début de la collecte. Touchez un jour pour le revoir en détail.</p>
+  </section>
+</main>
+<script>
+const DEBUT = "2026-12-06";
+const LIB = { trajet: "Un trajet", train: "Un train", gare: "Une gare" };
+let mode = "trajet", gares = [], parId = {}, moisAffiche = null;
+const f = document.getElementById("f");
+const auj = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+const ajouterJours = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const libDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const minutesDe = (iso) => { const [h, m] = heureLocale(iso).split(":").map(Number); return h * 60 + m; };
+const couleur = (p) => p >= 98 ? "#1d7a46" : p >= 95 ? "#58b27a" : p >= 90 ? "#c7e3a6" : p >= 80 ? "#f3c26b" : "#d9534f";
+
+document.addEventListener("DOMContentLoaded", async () => {
+  document.querySelectorAll("[data-mode]").forEach((b) => { b.textContent = LIB[b.dataset.mode]; b.addEventListener("click", () => choisirMode(b.dataset.mode, true)); });
+  document.getElementById("hero-sticker").innerHTML = sticker("historique", 104);
+  gares = await listeGares().catch(() => []);
+  parId = Object.fromEntries(gares.map((g) => [g.id, g.nom]));
+  const opts = gares.map((g) => `<option value="${echapper(g.id)}">${echapper(g.nom)}</option>`).join("");
+  f.dep.innerHTML = opts; f.arr.innerHTML = opts;
+  api("stats_trains?select=numero&type_jour=eq.semaine&order=heure_depart&limit=600").then((l) => {
+    document.getElementById("liste-trains").innerHTML = [...new Set(l.map((x) => x.numero))].map((n) => `<option value="${n}">`).join("");
+  }).catch(() => {});
+
+  // Paramètres de l'adresse, sinon trajet principal de Mon espace
+  const q = new URLSearchParams(location.search), fav = trajetPrincipal();
+  const idDe = (nom) => gares.find((g) => g.nom === nom)?.id;
+  f.dep.value = idDe(q.get("dep") ?? q.get("g")) ?? fav?.dep.id ?? idDe("Pontoise") ?? gares[0]?.id;
+  f.arr.value = idDe(q.get("arr")) ?? fav?.arr.id ?? idDe("Paris Gare du Nord") ?? gares[1]?.id;
+  if (q.get("n")) f.n.value = q.get("n");
+  f.date.min = DEBUT; f.date.max = auj();
+  f.date.value = q.get("date") && q.get("date") >= DEBUT ? q.get("date") : ajouterJours(auj(), -1) >= DEBUT ? ajouterJours(auj(), -1) : auj();
+  f.h.value = /^\d{2}:\d{2}$/.test(q.get("h") ?? "") ? q.get("h") : fav?.heure ? fav.heure : "08:00";
+  datesRapides();
+  f.addEventListener("submit", revoir);
+  document.getElementById("mois-avant").addEventListener("click", () => changerMois(-1));
+  document.getElementById("mois-apres").addEventListener("click", () => changerMois(1));
+  choisirMode(q.get("n") ? "train" : q.get("g") ? "gare" : "trajet", false);
+});
+
+function choisirMode(m, lancer) {
+  mode = m;
+  document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
+  f.querySelectorAll("[data-pour]").forEach((l) => { l.hidden = !l.dataset.pour.split(" ").includes(m); });
+  document.getElementById("lib-dep").textContent = m === "gare" ? "Gare" : "Je pars de";
+  revoir();
+}
+
+function datesRapides() {
+  const a = auj(), choix = [["Aujourd’hui", a], ["Hier", ajouterJours(a, -1)], ["Il y a une semaine", ajouterJours(a, -7)], ["Il y a un mois", ajouterJours(a, -30)]]
+    .filter(([, d]) => d >= DEBUT);
+  const box = document.getElementById("dates-rapides");
+  box.innerHTML = choix.map(([l, d]) => `<button type="button" class="bouton-lien" data-date="${d}">${l}</button>`).join("");
+  box.querySelectorAll("[data-date]").forEach((b) => b.addEventListener("click", () => { f.date.value = b.dataset.date; revoir(); }));
+}
+
+async function revoir() {
+  const box = document.getElementById("resultat");
+  const date = f.date.value || auj();
+  const params = new URLSearchParams({ date, ...(mode === "train" ? { n: f.n.value } : mode === "gare" ? { g: parId[f.dep.value] ?? "", h: f.h.value } : { dep: parId[f.dep.value] ?? "", arr: parId[f.arr.value] ?? "", h: f.h.value }) });
+  history.replaceState(null, "", `?${params}`);
+  if (!moisAffiche || !date.startsWith(moisAffiche)) moisAffiche = date.slice(0, 7);
+  calendrierMois();
+  box.innerHTML = `<p class="vide">Recherche des passages du ${libDate(date)}…</p>`;
+  try {
+    if (mode === "train") return await revoirTrain(box, date);
+    if (mode === "gare") return await revoirGare(box, date);
+    return await revoirTrajet(box, date);
+  } catch { box.innerHTML = `<p class="vide">Les passages de ce jour ne sont pas disponibles pour le moment.</p>`; }
+}
+
+const etat = (p) => {
+  if (p.statut === "SUPPRIME") return ["r-ko", "Supprimé"];
+  const r = p.retard_s ?? 0;
+  return r >= 300 ? ["r-ko", `+${Math.round(r / 60)} min`] : r >= 60 ? ["r-moyen", `+${Math.round(r / 60)} min`] : ["r-ok", "À l’heure"];
+};
+const heureReelle = (p) => p.statut === "SUPPRIME" ? "—" : heureLocale(p.heure_estimee ?? p.heure_prevue);
+const vide = (texte) => `<div class="vide-illustre">${sticker("calme", 70)}<p>${texte}</p></div>`;
+
+async function revoirTrajet(box, date) {
+  const dep = f.dep.value, arr = f.arr.value;
+  if (dep === arr) { box.innerHTML = vide("Choisissez deux gares différentes."); return; }
+  const deps = await api(`passages?gare_id=eq.${encodeURIComponent(dep)}&jour=eq.${date}&order=heure_prevue&select=course,numero,heure_prevue,heure_estimee,retard_s,statut,destination&limit=600`);
+  const cible = (() => { const [h, m] = f.h.value.split(":").map(Number); return h * 60 + m; })();
+  const proches = deps.filter((d) => Math.abs(minutesDe(d.heure_prevue) - cible) <= 120);
+  if (!proches.length) { box.innerHTML = vide(`Aucun passage mesuré à ${echapper(parId[dep])} autour de ${f.h.value} le ${libDate(date)}.`); return; }
+  const arrs = await api(`passages?gare_id=eq.${encodeURIComponent(arr)}&course=in.(${proches.map((d) => `"${d.course}"`).join(",")})&select=course,heure_prevue,heure_estimee,retard_s,statut`);
+  const parCourse = Object.fromEntries(arrs.map((x) => [x.course, x]));
+  const lignes = proches.filter((d) => parCourse[d.course] && Date.parse(parCourse[d.course].heure_prevue) > Date.parse(d.heure_prevue)).map((d) => ({ d, a: parCourse[d.course] }));
+  if (!lignes.length) { box.innerHTML = vide(`Aucun train direct de ${echapper(parId[dep])} vers ${echapper(parId[arr])} autour de ${f.h.value} ce jour-là.`); return; }
+  const debut = Math.min(...lignes.map((l) => minutesDe(l.d.heure_prevue))), fin = Math.max(...lignes.map((l) => minutesDe(l.a.heure_estimee ?? l.a.heure_prevue)));
+  const pos = (iso) => ((minutesDe(iso) - debut) / Math.max(1, fin - debut)) * 100;
+  box.innerHTML = `<h2 style="margin-top:0">${echapper(parId[dep])} → ${echapper(parId[arr])}</h2><p class="petit">${libDate(date)} · trains directs entre ${String(Math.floor((cible - 120) / 60)).padStart(2, "0")} h et ${String(Math.floor((cible + 120) / 60)).padStart(2, "0")} h</p>
+    <div class="hist-trajets">${lignes.map(({ d, a }) => {
+      const [cls, lib] = etat(a.statut === "SUPPRIME" ? a : d.statut === "SUPPRIME" ? d : a);
+      const supp = d.statut === "SUPPRIME" || a.statut === "SUPPRIME";
+      return `<div class="ht-ligne">
+        <a class="ht-num" href="train.html?n=${encodeURIComponent(d.numero)}">${icone("train", 14)} ${echapper(d.numero)}</a>
+        <span class="ht-h"><b>${heureLocale(d.heure_prevue)}</b><small>réel ${heureReelle(d)}</small></span>
+        <span class="ht-frise" aria-hidden="true"><i class="prevu" style="left:${pos(d.heure_prevue)}%;width:${Math.max(2, pos(a.heure_prevue) - pos(d.heure_prevue))}%"></i>
+          ${supp ? "" : `<i class="reel ${cls}" style="left:${pos(d.heure_estimee ?? d.heure_prevue)}%;width:${Math.max(2, pos(a.heure_estimee ?? a.heure_prevue) - pos(d.heure_estimee ?? d.heure_prevue))}%"></i>`}</span>
+        <span class="ht-h"><b>${heureLocale(a.heure_prevue)}</b><small>réel ${heureReelle(a)}</small></span>
+        <span class="etat-depart clair ${cls}">${supp ? "Supprimé" : lib}</span></div>`;
+    }).join("")}</div>
+    <p class="petit">Barre grise : trajet prévu · barre colorée : trajet réel. Heures réelles transmises par PRIM (ou dernière estimation reçue).</p>`;
+}
+
+async function revoirTrain(box, date) {
+  const n = f.n.value.trim();
+  if (!/^\d{3,8}$/.test(n)) { box.innerHTML = vide("Indiquez un numéro de train (6 chiffres sur la Ligne H)."); return; }
+  const p = await api(`passages?numero=eq.${encodeURIComponent(n)}&jour=eq.${date}&order=heure_prevue&select=gare_id,heure_prevue,heure_estimee,retard_s,statut,destination,mission`);
+  if (!p.length) { box.innerHTML = vide(`Le train ${echapper(n)} n’a pas été mesuré le ${libDate(date)} (il ne circulait peut-être pas ce jour-là).`); return; }
+  const supp = p.filter((x) => x.statut === "SUPPRIME").length, pire = Math.max(0, ...p.map((x) => x.retard_s ?? 0));
+  box.innerHTML = `<div class="bloc-titre"><h2 style="margin:0">Train ${echapper(n)} → ${echapper(p[0].destination ?? "")}</h2><a href="train.html?n=${encodeURIComponent(n)}">Fiche du train</a></div>
+    <p class="petit">${libDate(date)} · mission ${echapper(p[0].mission ?? "–")} · ${supp ? `${supp} arrêt(s) supprimé(s)` : "aucun arrêt supprimé"} · retard maximal ${minSec(pire)}</p>
+    <ol class="frise">${p.map((x, i) => { const [cls, lib] = etat(x); return `<li class="${i === 0 || i === p.length - 1 ? "terminus" : ""}">
+      <span class="h">${heureLocale(x.heure_prevue)}<small>${heureReelle(x)}</small></span><span class="point ${cls}"></span>
+      <span class="nom"><a href="gares.html?g=${encodeURIComponent(parId[x.gare_id] ?? "")}">${echapper(parId[x.gare_id] ?? "?")}</a></span>
+      <span class="aujourdhui"><span class="etat-depart clair ${cls}">${lib}</span></span></li>`; }).join("")}</ol>
+    <p class="petit">Colonne de gauche : heure prévue, puis heure réelle.</p>`;
+}
+
+async function revoirGare(box, date) {
+  const g = f.dep.value, [h, m] = f.h.value.split(":").map(Number);
+  const p = await api(`passages?gare_id=eq.${encodeURIComponent(g)}&jour=eq.${date}&order=heure_prevue&select=numero,heure_prevue,heure_estimee,retard_s,statut,destination,mission&limit=800`);
+  const proches = p.filter((x) => Math.abs(minutesDe(x.heure_prevue) - (h * 60 + m)) <= 60 && x.destination !== parId[g]);
+  if (!proches.length) { box.innerHTML = vide(`Aucun départ mesuré à ${echapper(parId[g])} entre ${h - 1} h et ${h + 1} h ce jour-là.`); return; }
+  box.innerHTML = `<div class="tableau-departs"><h2>${echapper(parId[g])} <small>${libDate(date)}, de ${String(Math.max(0, h - 1)).padStart(2, "0")}:${String(m).padStart(2, "0")} à ${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}</small></h2>
+    ${proches.map((x) => { const [cls, lib] = etat(x); const decale = x.statut !== "SUPPRIME" && (x.retard_s ?? 0) >= 60;
+      return `<div class="depart-ligne"><div class="heure">${decale ? `<s>${heureLocale(x.heure_prevue)}</s>${heureReelle(x)}` : heureLocale(x.heure_prevue)}</div>
+      <div class="dest">${echapper(x.destination ?? "?")}<small><a href="historique.html?n=${encodeURIComponent(x.numero)}&date=${date}">Train ${echapper(x.numero)}</a>${x.mission ? ` · ${echapper(x.mission)}` : ""}</small></div>
+      <span class="etat-depart ${cls}">${lib}</span></div>`; }).join("")}
+    <p class="pied">Heures prévues et réelles transmises par PRIM ce jour-là.</p></div>`;
+}
+
+function changerMois(delta) {
+  const [a, m] = moisAffiche.split("-").map(Number);
+  const d = new Date(a, m - 1 + delta, 1);
+  moisAffiche = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  calendrierMois();
+}
+async function calendrierMois() {
+  const [a, m] = moisAffiche.split("-").map(Number);
+  const premier = `${moisAffiche}-01`, nbJours = new Date(a, m, 0).getDate(), dernier = `${moisAffiche}-${String(nbJours).padStart(2, "0")}`;
+  document.getElementById("mois-lib").textContent = new Date(a, m - 1, 15).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  document.getElementById("mois-apres").disabled = dernier >= auj();
+  document.getElementById("mois-avant").disabled = premier <= DEBUT;
+  const sujet = mode === "train" ? `du train ${f.n.value || "…"}` : mode === "gare" ? `de ${parId[f.dep.value] ?? "la gare"}` : `de ${parId[f.dep.value] ?? ""} → ${parId[f.arr.value] ?? ""}`;
+  document.getElementById("titre-cal").textContent = `Calendrier ${sujet}`;
+  const cal = document.getElementById("cal");
+  let donnees = [];
+  if (!(mode === "train" && !f.n.value.trim())) {
+    try {
+      donnees = await rpc("calendrier", { p_type: mode, p_a: mode === "train" ? f.n.value.trim() : f.dep.value, p_b: mode === "trajet" ? f.arr.value : null, p_debut: premier, p_fin: dernier });
+    } catch { donnees = []; }
+  }
+  const parJour = Object.fromEntries((donnees ?? []).map((d) => [d.jour, d]));
+  const decalage = (new Date(a, m - 1, 1).getDay() + 6) % 7;
+  const choisi = f.date.value;
+  cal.innerHTML = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].map((j) => `<span class="cal-tete">${j}</span>`).join("")
+    + Array(decalage).fill('<span class="cal-vide"></span>').join("")
+    + Array.from({ length: nbJours }, (_, i) => {
+      const iso = `${moisAffiche}-${String(i + 1).padStart(2, "0")}`, d = parJour[iso];
+      const futur = iso > auj(), avant = iso < DEBUT;
+      const fond = d ? couleur(Number(d.ponctualite)) : "#eceff3";
+      const titre = d ? `${libDate(iso)} : ${pct(d.ponctualite)} à l’heure, ${d.nb} passages${d.supprimes ? `, ${d.supprimes} supprimé(s)` : ""}` : avant ? "Avant le début des mesures" : futur ? "À venir" : "Pas de passage mesuré";
+      return `<button type="button" class="cal-jour ${iso === choisi ? "choisi" : ""} ${d && Number(d.ponctualite) < 90 ? "sombre" : ""}" style="background:${fond}" title="${titre}" aria-label="${titre}" ${futur || avant ? "disabled" : ""} data-iso="${iso}">
+        <b>${i + 1}</b>${d ? `<small>${Math.round(d.ponctualite)} %</small>` : ""}</button>`;
+    }).join("");
+  cal.querySelectorAll("[data-iso]:not([disabled])").forEach((b) => b.addEventListener("click", () => { f.date.value = b.dataset.iso; revoir(); }));
+}
+</script>
+</body>
+</html>

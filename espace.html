@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mon espace — Ponctu'H</title>
+  <meta name="description" content="Vos trajets favoris, vos trains suivis et vos alertes de retard sur la Ligne H. Sans compte : tout reste sur votre appareil.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1d2330">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/visuels.css">
+  <script src="assets/app.js" defer></script>
+  <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
+</head>
+<body>
+<main>
+  <section class="espace-hero">
+    <div id="hero-sticker"></div>
+    <div>
+      <h1 id="titre-espace">Mon espace</h1>
+      <p class="chapo" style="margin:0">Vos trajets, vos trains et vos alertes. <strong>Sans compte ni mot de passe</strong> : tout est gardé sur cet appareil.</p>
+      <div class="espace-resume" id="resume"></div>
+    </div>
+  </section>
+
+  <nav class="espace-sommaire" aria-label="Sections de mon espace">
+    <a href="#profil">Profil</a><a href="#trajets">Mes trajets</a><a href="#trains">Trains suivis</a><a href="#alertes">Alertes</a><a href="#donnees">Mes données</a>
+  </nav>
+
+  <section class="carte espace-bloc" id="profil">
+    <h2>Profil</h2>
+    <form class="form-trajet" id="form-profil" onsubmit="return false">
+      <label>Mon prénom <small>(pour vous saluer)</small><input id="prenom" maxlength="30" autocomplete="given-name" placeholder="ex. Julie"></label>
+      <label class="case"><input type="checkbox" id="pref-acces"> J’ai besoin d’un accès sans marche (je veux voir l’accessibilité en premier)</label>
+    </form>
+  </section>
+
+  <section class="carte espace-bloc" id="trajets">
+    <div class="bloc-titre"><h2>Mes trajets favoris</h2><span class="petit">★ = trajet principal, affiché sur l’accueil</span></div>
+    <div id="liste-trajets"></div>
+    <details class="ajout" id="ajout-trajet">
+      <summary class="bouton">+ Ajouter un trajet</summary>
+      <form class="form-trajet" id="form-trajet">
+        <label>Nom <small>(facultatif)</small><input name="nom" maxlength="40" placeholder="ex. Domicile → Travail"></label>
+        <label>Je pars de <select name="dep" required></select></label>
+        <label>Je vais à <select name="arr" required></select></label>
+        <label>J’arrive avant <small>(facultatif)</small><input type="time" name="heure"></label>
+        <button class="bouton" type="submit">Enregistrer le trajet</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="carte espace-bloc" id="trains">
+    <div class="bloc-titre"><h2>Trains suivis</h2><a class="petit" href="trains.html">Trouver un train</a></div>
+    <div id="liste-trains"></div>
+  </section>
+
+  <section class="carte espace-bloc" id="alertes">
+    <h2>Alertes sur cet appareil</h2>
+    <div id="etat-alertes"></div>
+    <div class="form-trajet" style="margin-top:12px">
+      <label>Me prévenir à partir de
+        <select id="pref-seuil"><option value="3">3 min de retard</option><option value="5">5 min de retard</option><option value="10">10 min de retard</option><option value="15">15 min de retard</option></select></label>
+      <label class="case"><input type="checkbox" id="pref-avis"> Me prévenir aussi des nouveaux incidents sur la ligne</label>
+    </div>
+    <p class="petit">Les alertes concernent vos trajets (dans leur plage horaire et leurs jours) et vos trains suivis. Au plus une notification par train et par jour. Sur iPhone, ajoutez d’abord Ponctu’H à l’écran d’accueil (Partager → « Sur l’écran d’accueil »), puis ouvrez-le depuis l’icône.</p>
+  </section>
+
+  <section class="carte espace-bloc" id="donnees">
+    <h2>Mes données</h2>
+    <p>Vos réglages restent dans ce navigateur. Si vous activez les alertes, seules l’adresse technique de notification de cet appareil et la liste des trajets et trains à surveiller sont envoyées au serveur de Ponctu’H. Elles sont supprimées dès que vous désactivez les alertes.</p>
+    <div class="actions-donnees">
+      <button class="bouton-lien" type="button" id="exporter">Copier mon code de transfert</button>
+      <button class="bouton-lien" type="button" id="importer">Importer un code</button>
+      <button class="bouton-lien danger" type="button" id="effacer">Tout effacer</button>
+    </div>
+    <p class="petit">Le code de transfert permet de retrouver vos trajets sur un autre téléphone ou ordinateur : copiez-le ici, puis collez-le avec « Importer un code » sur l’autre appareil.</p>
+  </section>
+</main>
+<script>
+let gares = [];
+const $ = (id) => document.getElementById(id);
+
+document.addEventListener("DOMContentLoaded", async () => {
+  gares = await listeGares().catch(() => []);
+  const opts = gares.map((g) => `<option value="${echapper(g.id)}">${echapper(g.nom)}</option>`).join("");
+  const f = $("form-trajet");
+  f.dep.innerHTML = opts; f.arr.innerHTML = opts;
+  f.dep.value = gares.find((g) => g.nom === "Pontoise")?.id ?? ""; f.arr.value = gares.find((g) => g.nom === "Paris Gare du Nord")?.id ?? "";
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const dep = gares.find((g) => g.id === f.dep.value), arr = gares.find((g) => g.id === f.arr.value);
+    if (!dep || !arr || dep.id === arr.id) { toast("Choisissez deux gares différentes.", "erreur"); return; }
+    try {
+      const t = ajouterTrajetFavori({ id: dep.id, nom: dep.nom }, { id: arr.id, nom: arr.nom }, f.heure.value);
+      if (f.nom.value.trim()) { const e2 = lireEspace(); e2.trajets.find((x) => x.id === t.id).nom = f.nom.value.trim(); ecrireEspace(e2); }
+      f.reset(); $("ajout-trajet").open = false; toast("Trajet enregistré");
+    } catch (err) { toast(err.message, "erreur"); }
+  });
+
+  const e = lireEspace();
+  $("prenom").value = e.prenom; $("pref-acces").checked = !!e.prefs.accessibilite;
+  $("pref-seuil").value = String(e.prefs.seuil); $("pref-avis").checked = !!e.prefs.avis;
+  $("prenom").addEventListener("change", () => { const x = lireEspace(); x.prenom = $("prenom").value.trim().slice(0, 30); ecrireEspace(x); toast("Profil enregistré"); });
+  $("pref-acces").addEventListener("change", () => { const x = lireEspace(); x.prefs.accessibilite = $("pref-acces").checked; ecrireEspace(x); });
+  $("pref-seuil").addEventListener("change", () => { const x = lireEspace(); x.prefs.seuil = Number($("pref-seuil").value); ecrireEspace(x); toast("Seuil enregistré"); });
+  $("pref-avis").addEventListener("change", () => { const x = lireEspace(); x.prefs.avis = $("pref-avis").checked; ecrireEspace(x); });
+  $("exporter").addEventListener("click", exporter);
+  $("importer").addEventListener("click", importer);
+  $("effacer").addEventListener("click", effacer);
+  document.addEventListener("espace-maj", tout);
+  tout();
+});
+
+function tout() { resume(); listeTrajets(); listeTrains(); etatAlertes(); }
+
+function resume() {
+  const e = lireEspace();
+  $("hero-sticker").innerHTML = sticker(e.trajets.length ? "favori" : "bienvenue", 110);
+  $("titre-espace").textContent = e.prenom ? `Bonjour ${e.prenom}` : "Mon espace";
+  $("resume").innerHTML = `<span>${icone("train", 15)} ${e.trajets.length} trajet${e.trajets.length > 1 ? "s" : ""}</span>
+    <span>${icone("horloge", 15)} ${e.trains.length} train${e.trains.length > 1 ? "s" : ""} suivi${e.trains.length > 1 ? "s" : ""}</span>
+    <span class="${e.prefs.alertes ? "on" : ""}">${icone("alerte", 15)} Alertes ${e.prefs.alertes ? "activées" : "désactivées"}</span>`;
+}
+
+function listeTrajets() {
+  const e = lireEspace(), box = $("liste-trajets");
+  if (!e.trajets.length) {
+    box.innerHTML = `<div class="vide-illustre">${sticker("favori", 70)}<p>Aucun trajet enregistré. Ajoutez votre trajet quotidien : il s’affichera sur l’accueil avec vos prochains trains, et vous pourrez recevoir une alerte en cas de retard.</p></div>`;
+    $("ajout-trajet").open = true;
+    return;
+  }
+  box.innerHTML = e.trajets.map((t) => `<article class="trajet-fav ${t.principal ? "principal" : ""}" data-id="${t.id}">
+    <div class="tf-tete">
+      <button type="button" class="tf-etoile" data-action="principal" aria-pressed="${!!t.principal}" title="${t.principal ? "Trajet principal" : "Mettre en trajet principal"}">${t.principal ? "★" : "☆"}</button>
+      <div class="tf-nom"><input value="${echapper(t.nom)}" placeholder="${echapper(`${t.dep.nom} → ${t.arr.nom}`)}" data-champ="nom" maxlength="40" aria-label="Nom du trajet">
+        <span>${echapper(t.dep.nom)} ${icone("fleche", 14)} ${echapper(t.arr.nom)}</span></div>
+      <label class="interrupteur" title="Alerte pour ce trajet"><input type="checkbox" data-champ="alerte" ${t.alerte ? "checked" : ""}><span></span>${icone("alerte", 14)}</label>
+    </div>
+    <div class="tf-reglages">
+      <label>Arrivée avant <input type="time" data-champ="heure" value="${t.heure}"></label>
+      <label>Alerte de <input type="time" data-champ="debut" value="${t.debut}"> à <input type="time" data-champ="fin" value="${t.fin}"></label>
+      <div class="tf-jours" role="group" aria-label="Jours du trajet">${JOURS_COURTS.map((j, i) => `<button type="button" data-jour="${i + 1}" aria-pressed="${t.jours.includes(i + 1)}">${j}</button>`).join("")}</div>
+    </div>
+    <div class="tf-bas"><span class="petit">${libJours(t.jours)}${t.alerte ? ` · alerte de ${t.debut} à ${t.fin}` : " · sans alerte"}</span>
+      <span><a href="historique.html?dep=${encodeURIComponent(t.dep.nom)}&arr=${encodeURIComponent(t.arr.nom)}">Jours passés</a> · <a href="bilan.html?t=${t.id}">Bilan</a> · <button type="button" class="lien-danger" data-action="supprimer">Supprimer</button></span></div>
+  </article>`).join("");
+  box.querySelectorAll(".trajet-fav").forEach((el) => {
+    const id = el.dataset.id;
+    const modifier = (f) => { const x = lireEspace(); const t = x.trajets.find((y) => y.id === id); if (t) { f(t, x); ecrireEspace(x); } };
+    el.querySelectorAll("[data-champ]").forEach((c) => c.addEventListener("change", () => modifier((t) => {
+      const k = c.dataset.champ; t[k] = c.type === "checkbox" ? c.checked : c.value.trim();
+      if (k === "heure" && t.heure) { t.fin = t.heure; t.debut = decaler(t.heure, -100); }
+    })));
+    el.querySelectorAll("[data-jour]").forEach((b) => b.addEventListener("click", () => modifier((t) => {
+      const j = Number(b.dataset.jour); t.jours = t.jours.includes(j) ? t.jours.filter((x) => x !== j) : [...t.jours, j].sort();
+    })));
+    el.querySelector('[data-action="principal"]').addEventListener("click", () => modifier((t, x) => { x.trajets.forEach((y) => (y.principal = y.id === id)); }));
+    el.querySelector('[data-action="supprimer"]').addEventListener("click", () => {
+      if (!confirm("Supprimer ce trajet favori ?")) return;
+      const x = lireEspace(); const etait = x.trajets.find((y) => y.id === id)?.principal;
+      x.trajets = x.trajets.filter((y) => y.id !== id); if (etait && x.trajets[0]) x.trajets[0].principal = true;
+      ecrireEspace(x); toast("Trajet supprimé");
+    });
+  });
+}
+
+async function listeTrains() {
+  const e = lireEspace(), box = $("liste-trains");
+  if (!e.trains.length) { box.innerHTML = `<div class="vide-illustre">${sticker("alerte", 64)}<p>Aucun train suivi. Sur la fiche d’un train, touchez « Suivre ce train » pour être prévenu de ses retards.</p></div>`; return; }
+  const prev = await previsions(e.trains.map((x) => x.numero));
+  box.innerHTML = `<div class="trains-suivis">${e.trains.map((x) => `<div class="train-suivi">
+    <a href="train.html?n=${encodeURIComponent(x.numero)}" class="num">${icone("train", 16)} ${echapper(x.numero)}</a>
+    ${badgeRisque(prev[x.numero], true)}
+    <label class="interrupteur" title="Alerte pour ce train"><input type="checkbox" data-numero="${echapper(x.numero)}" ${x.alerte ? "checked" : ""}><span></span>${icone("alerte", 14)}</label>
+    <button type="button" class="lien-danger" data-retirer="${echapper(x.numero)}">Retirer</button></div>`).join("")}</div>`;
+  box.querySelectorAll("[data-numero]").forEach((c) => c.addEventListener("change", () => { const x = lireEspace(); const t = x.trains.find((y) => y.numero === c.dataset.numero); if (t) t.alerte = c.checked; ecrireEspace(x); }));
+  box.querySelectorAll("[data-retirer]").forEach((b) => b.addEventListener("click", () => { suivreTrain(b.dataset.retirer, false); toast("Train retiré"); }));
+}
+
+function etatAlertes() {
+  const e = lireEspace(), box = $("etat-alertes");
+  const nb = e.trajets.filter((t) => t.alerte).length + e.trains.filter((t) => t.alerte).length;
+  if (!pushDisponible()) {
+    box.innerHTML = `<div class="etat-bandeau ko">${icone("info", 22)}<div><strong>Notifications indisponibles dans ce navigateur</strong><span>Sur iPhone, ajoutez Ponctu’H à l’écran d’accueil puis rouvrez-le depuis l’icône.</span></div></div>`;
+    return;
+  }
+  const bloque = Notification.permission === "denied";
+  box.innerHTML = e.prefs.alertes && !bloque
+    ? `<div class="etat-bandeau ok">${sticker("alerte", 54)}<div><strong>Alertes activées sur cet appareil</strong><span>${nb} trajet${nb > 1 ? "s" : ""} ou train${nb > 1 ? "s" : ""} surveillé${nb > 1 ? "s" : ""}.</span></div></div>
+       <div class="actions-donnees"><button class="bouton-lien" type="button" id="tester">Tester une notification</button><button class="bouton-lien danger" type="button" id="couper">Désactiver les alertes</button></div>`
+    : `<div class="etat-bandeau ${bloque ? "ko" : "neutre"}">${icone("alerte", 22)}<div><strong>${bloque ? "Notifications bloquées" : "Alertes désactivées"}</strong><span>${bloque ? "Autorisez les notifications pour ce site dans les réglages du navigateur." : "Activez-les pour être prévenu des retards de vos trajets et trains suivis."}</span></div></div>
+       ${bloque ? "" : `<button class="bouton" type="button" id="activer">Activer les alertes sur cet appareil</button>`}`;
+  $("activer")?.addEventListener("click", async () => {
+    try { await activerAlertesAppareil(); toast("Alertes activées"); }
+    catch (err) { toast(err.message === "permission" ? "Notifications refusées par le navigateur." : "Activation impossible pour le moment.", "erreur"); }
+    etatAlertes(); resume();
+  });
+  $("couper")?.addEventListener("click", async () => { await desactiverAlertesAppareil(); toast("Alertes désactivées"); etatAlertes(); resume(); });
+  $("tester")?.addEventListener("click", async () => {
+    const reg = await navigator.serviceWorker.ready;
+    reg.showNotification("Ponctu’H : test réussi", { body: "Vous serez prévenu ainsi en cas de retard sur vos trajets.", icon: "assets/icone.svg" });
+  });
+}
+
+function exporter() {
+  const e = lireEspace();
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, prenom: e.prenom, trajets: e.trajets, trains: e.trains, prefs: { ...e.prefs, alertes: false } }))));
+  navigator.clipboard?.writeText(code).then(() => toast("Code copié : collez-le sur l’autre appareil"), () => prompt("Copiez ce code :", code));
+}
+function importer() {
+  const code = prompt("Collez votre code de transfert :");
+  if (!code) return;
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if (!Array.isArray(d.trajets)) throw new Error();
+    const e = lireEspace();
+    ecrireEspace({ ...e, prenom: d.prenom ?? e.prenom, trajets: d.trajets.slice(0, 10), trains: (d.trains ?? []).slice(0, 20), prefs: { ...e.prefs, ...d.prefs, alertes: e.prefs.alertes } });
+    toast("Réglages importés");
+  } catch { toast("Code invalide.", "erreur"); }
+}
+async function effacer() {
+  if (!confirm("Effacer tout votre espace sur cet appareil (trajets, trains suivis, alertes) ?")) return;
+  await desactiverAlertesAppareil();
+  try { localStorage.removeItem("ph_espace"); localStorage.removeItem("ph_trajet"); } catch { /* rien */ }
+  toast("Espace effacé"); tout();
+}
+</script>
+</body>
+</html>

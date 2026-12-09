@@ -13,13 +13,18 @@
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
   <script src="assets/carte.js" defer></script>
   <script src="assets/trajet.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>Plan B</h1>
-  <p class="chapo">La Ligne H est coupée ou très en retard ? Voici l’état de la ligne, les bus de remplacement annoncés et les autres lignes que vous pouvez rejoindre à pied depuis votre gare.</p>
+  <section class="espace-hero">
+    <div id="hero-sticker"></div>
+    <div><h1>Plan B</h1>
+      <p class="chapo" style="margin:0">La Ligne H est coupée ou très en retard ? Voici l’état de la ligne, les bus de remplacement annoncés et les autres lignes que vous pouvez rejoindre à pied depuis votre gare.</p></div>
+  </section>
 
   <section class="carte">
     <form class="ligne" onsubmit="return false">
@@ -42,7 +47,7 @@
   </div>
 
   <section class="carte">
-    <h2 style="margin-top:0">Avant de partir</h2>
+    <h2 style="margin-top:0">Conseils</h2>
     <ul class="conseils-planb">
       <li>Consultez l’<a href="direct.html">état en direct</a> : la ligne reprend parfois avant la fin annoncée.</li>
       <li>Pour un trajet complet avec bus et correspondances, utilisez le calculateur d’itinéraire officiel d’<a href="https://www.iledefrance-mobilites.fr" rel="noopener" target="_blank">Île-de-France Mobilités</a>.</li>
@@ -58,6 +63,7 @@ const distanceKm = (a, b) => { const R = 6371, dLat = (b.lat - a.lat) * Math.PI 
 const marche = (km) => Math.max(1, Math.round(km * 1.25 / 4.5 * 60));
 
 document.addEventListener("DOMContentLoaded", async () => {
+  document.getElementById("hero-sticker").innerHTML = sticker("planb", 104);
   const [g, c, a] = await Promise.allSettled([api("gares?select=id,nom,lat,lon&order=nom"), lignesPaginees("gares_contexte?select=nom,ligne,mode,lat,lon&order=id"), lignesPaginees("perturbations?active=eq.true&order=id")]);
   gares = (g.value ?? []).filter((x) => x.lat);
   contexte = c.value ?? [];
@@ -79,7 +85,7 @@ function afficherEtat() {
   const aVenir = avis.filter((p) => etatPerturbation(p) === "à venir" && Date.parse(p.debut) < Date.now() + 7 * 86400000);
   etat.innerHTML = (enCours.length
     ? `<div class="etat-bandeau ko">${icone("alerte", 26)}<div><strong>${enCours.length} perturbation${enCours.length > 1 ? "s" : ""} en cours sur la Ligne H</strong><span>Détail ci-dessous. Les solutions de repli sont plus bas.</span></div></div>`
-    : `<div class="etat-bandeau ok">${icone("ok", 26)}<div><strong>Aucune perturbation majeure annoncée en ce moment</strong><span>Vérifiez les retards en direct avant de partir.</span></div></div>`)
+    : `<div class="etat-bandeau ok">${sticker("heure", 58, "ligne normale")}<div><strong>Aucune perturbation majeure annoncée en ce moment</strong><span>Vérifiez les retards en direct avant de partir.</span></div></div>`)
     + (enCours.length ? `<div class="carte">${enCours.map(cartePerturbation).join("")}</div>` : "")
     + (aVenir.length ? `<div class="carte"><h3 style="margin-top:0">${icone("travaux", 18)} Dans les 7 prochains jours</h3>${aVenir.map(cartePerturbation).join("")}</div>` : "");
   const bus = avis.filter((p) => /\b(bus|autocars?|cars? de substitution|substitution)\b/i.test(`${p.titre} ${p.message}`));

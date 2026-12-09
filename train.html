@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
 </head>
 <body>
 <main>
@@ -21,15 +23,11 @@
   <div class="grille" id="kpis"></div>
   <section class="carte prevision-jour" id="prevision" hidden></section>
 
-  <section class="carte" id="bloc-alerte" style="margin-top:18px">
-    <h2 style="margin-top:0">Être prévenu sur mon téléphone</h2>
-    <div class="alerte-train">
-      <label>Me prévenir à partir de
-        <select id="seuil"><option value="3">3 min de retard</option><option value="5" selected>5 min de retard</option><option value="10">10 min de retard</option></select>
-      </label>
-      <button id="btn-alerte" type="button">Activer l'alerte</button>
-    </div>
-    <p class="petit" id="etat-alerte">Vous recevrez une notification si ce train est en retard ou supprimé, au maximum une fois par jour. Sur iPhone, ajoutez d'abord Ponctu'H à l'écran d'accueil (Partager → « Sur l'écran d'accueil »).</p>
+  <section class="carte suivre-train" id="bloc-alerte">
+    <div id="suivi-sticker"></div>
+    <div><h2 style="margin:0">Suivre ce train</h2>
+      <p class="petit" id="etat-suivi" style="margin:4px 0 0">Ajoutez-le à Mon espace pour le retrouver et être prévenu de ses retards.</p></div>
+    <button class="bouton" type="button" id="btn-suivre">☆ Suivre ce train</button>
   </section>
 
   <h2>Le parcours, arrêt par arrêt</h2>
@@ -48,37 +46,6 @@
 
 </main>
 <script>
-async function initAlerte(n) {
-  const btn = document.getElementById("btn-alerte"), etat = document.getElementById("etat-alerte");
-  if (!pushDisponible()) {
-    btn.disabled = true;
-    etat.textContent = "Votre navigateur ne permet pas les notifications. Sur iPhone, ajoutez d'abord Ponctu'H à l'écran d'accueil, puis ouvrez-le depuis l'icône.";
-    return;
-  }
-  let actif = false;
-  const rafraichir = async () => {
-    const sub = await abonnementActuel();
-    const ab = sub ? (await rpc("mon_abonnement", { p_endpoint: sub.endpoint }))?.[0] : null;
-    actif = !!ab && ab.numero === n;
-    btn.textContent = actif ? "Désactiver l'alerte" : "Activer l'alerte";
-    if (actif) { seuil.value = String(ab.seuil_min); etat.textContent = `Alerte active : vous serez prévenu dès ${ab.seuil_min} min de retard ou en cas de suppression.`; }
-    else if (ab) etat.textContent = `Une alerte est déjà active pour le train ${ab.numero}. L'activer ici la remplacera (une alerte par téléphone).`;
-  };
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    try {
-      if (actif) await desactiverAlerte(); else await activerAlerte(n, Number(seuil.value));
-      await rafraichir();
-    } catch (e) {
-      etat.textContent = e.message === "permission"
-        ? "Les notifications sont bloquées. Autorisez-les dans les réglages du navigateur pour ce site."
-        : "L'alerte n'a pas pu être activée. Réessayez dans un instant.";
-    }
-    btn.disabled = false;
-  });
-  rafraichir().catch(() => {});
-}
-
 // Frise : arrêts habituels du train, fiabilité de chacun et situation du jour
 function afficherFrise(parGare, passages) {
   const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
@@ -111,6 +78,21 @@ function afficherFrise(parGare, passages) {
         <span class="jauge"><i style="width:${Math.max(3, g.ponctualite)}%;background:var(--${cls})"></i></span></span>
       <span class="aujourdhui">${auj}</span></li>`;
   }).join("");
+}
+
+function initAlerte(n) {
+  const btn = document.getElementById("btn-suivre"), etat = document.getElementById("etat-suivi");
+  const maj = () => {
+    const suivi = trainSuivi(n), alertes = lireEspace().prefs.alertes;
+    document.getElementById("suivi-sticker").innerHTML = suivi ? sticker("alerte", 62) : "";
+    btn.textContent = suivi ? "✓ Suivi · ne plus suivre" : "☆ Suivre ce train";
+    btn.classList.toggle("secondaire", suivi);
+    etat.innerHTML = suivi
+      ? (alertes ? "Ce train est dans Mon espace. Vous serez prévenu de ses retards sur cet appareil." : `Ce train est dans Mon espace. <a href="espace.html#alertes">Activez les alertes</a> pour être prévenu de ses retards.`)
+      : "Ajoutez-le à Mon espace pour le retrouver et être prévenu de ses retards.";
+  };
+  btn.addEventListener("click", () => { const s2 = !trainSuivi(n); suivreTrain(n, s2); toast(s2 ? "Train ajouté à Mon espace" : "Train retiré de Mon espace"); maj(); });
+  maj();
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

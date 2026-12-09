@@ -14,6 +14,8 @@
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
   <script src="assets/carte.js" defer></script>
   <script src="assets/photos.js" defer></script>
 </head>
@@ -55,14 +57,26 @@
     </section>
   </div>
 
-  <div class="titre-liste">
-    <h2>Toutes les gares</h2>
-    <label>Trier par
-      <select id="tri-gares"><option value="nom">Ordre alphabétique</option><option value="ponct">Les moins ponctuelles</option><option value="frequentees">Les plus fréquentées</option><option value="ascenseurs">Ascenseurs en panne</option></select>
-    </label>
-  </div>
-  <div class="grille-gares" id="toutes"></div>
-  <p class="petit">Jauge : passages à moins de 5 min mesurés par Ponctu'H dans la gare. Histogramme : affluence de 5 h à minuit en semaine (validations IDFM, dernier trimestre publié ; non publiée hors Île-de-France). Pictogrammes : accessibilité (IDFM) et ascenseurs signalés en panne.</p>
+  <section class="explorer" id="explorer" aria-labelledby="titre-explorer">
+    <div class="titre-liste">
+      <h2 id="titre-explorer">Explorer les gares</h2>
+      <div class="onglets-mode" role="tablist" aria-label="Affichage">
+        <button role="tab" data-vue="schema" aria-selected="true">Schéma de ligne</button><button role="tab" data-vue="tableau">Tableau</button><button role="tab" data-vue="cartes">Cartes</button>
+      </div>
+    </div>
+    <div class="barre-filtres">
+      <input type="search" id="f-texte" placeholder="Rechercher une gare" aria-label="Rechercher une gare">
+      <select id="f-branche" aria-label="Branche"></select>
+      <label class="filtre-puce"><input type="checkbox" id="f-acc"> Accessibles</label>
+      <label class="filtre-puce"><input type="checkbox" id="f-asc"> Ascenseur en panne</label>
+      <label class="filtre-puce"><input type="checkbox" id="f-avis"> Avis trafic</label>
+      <label class="filtre-select">Couleur <select id="f-indic"><option value="ponct">Ponctualité</option><option value="freq">Fréquentation</option><option value="acc">Accessibilité</option></select></label>
+      <label class="filtre-select" id="l-tri">Tri <select id="f-tri"><option value="ligne">Ordre de la ligne</option><option value="nom">Alphabétique</option><option value="ponct">Moins ponctuelles</option><option value="freq">Plus fréquentées</option></select></label>
+    </div>
+    <div class="legende-indic" id="legende-indic"></div>
+    <div id="vue-gares"></div>
+    <p class="petit">Schéma simplifié : une gare desservie par plusieurs branches apparaît dans chacune. Ponctualité : passages à moins de 5 min mesurés par Ponctu’H. Fréquentation : validations moyennes par jour (IDFM, dernier trimestre publié ; non publiée hors Île-de-France).</p>
+  </section>
 </main>
 
 <script>
@@ -89,6 +103,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (p && gares.some((g) => g.nom === p)) gare.value = p;
   tj.value = typeJourDe();
   [gare, tj].forEach((el) => el.addEventListener("input", afficher));
+  gare.addEventListener("input", () => tableau());
   afficher();
   tableau();
   creerCarteLigne("carte-gare", { gare: gare.value, zoom: 13, legende: false, etiquettes: false }).then((c) => { carteGare = c; });
@@ -188,42 +203,107 @@ function photoDeGare(nom) {
   return photosGares.find((item) => item[0] === favorites[id]) || photosGares.find((item) =>
     item[2] === "Gares de la ligne H" && [id, aliases[id]].includes(nomNormalise(item[3])));
 }
-function tableau() {
-  const ordre = document.getElementById("tri-gares")?.value ?? "nom";
-  const lignes = G.gares.map((g) => {
-    const s = G.stats.find((x) => x.gare === g.nom), v = G.vals.find((x) => x.gare_nom === g.nom);
-    const pannes = G.traficDisponible ? G.pert.filter((p) => estAscenseur(p) && touche(p, g.nom)).length : null;
-    return { g, s, v, pannes };
-  });
-  if (ordre === "ponct") lignes.sort((a, b) => (a.s?.ponctualite ?? 101) - (b.s?.ponctualite ?? 101));
-  if (ordre === "frequentees") lignes.sort((a, b) => (b.v?.validations ?? -1) - (a.v?.validations ?? -1));
-  if (ordre === "ascenseurs") lignes.sort((a, b) => (b.pannes ?? 0) - (a.pannes ?? 0));
-  toutes.innerHTML = lignes.map(({ g, s, v, pannes }) => {
-    const photo = photoDeGare(g.nom);
-    const acc = G.acc[g.nom] ?? "";
-    const accClasse = /^accessible/i.test(acc) ? "vert" : /partiel/i.test(acc) ? "orange" : "gris";
-    const aff = G.aff.filter((x) => x.gare_nom === g.nom && x.type_jour === "semaine")
-      .map((x) => ({ h: parseInt(x.tranche, 10), v: Number(x.part) })).filter((x) => x.h >= 5).sort((a, b) => a.h - b.h);
-    const initiales = g.nom.replace(/^Paris /, "").split(/[\s-]+/).filter((m) => m.length > 2).slice(0, 2).map((m) => m[0]).join("").toUpperCase();
-    return `<a class="carte-gare-l" href="?g=${encodeURIComponent(g.nom)}" data-nom="${echapper(g.nom)}">
-      <div class="cg-photo"><span class="cg-initiales">${icone("gare", 26)}<b>${echapper(initiales)}</b></span>${photo ? `<img loading="lazy" src="${echapper(miniature(photo, 400))}" alt="" onerror="this.remove()">` : ""}
-        ${pannes ? `<span class="cg-alerte">${icone("ascenseur", 14)} ${pannes} en panne</span>` : ""}</div>
-      <div class="cg-corps">
-        <strong class="cg-nom">${echapper(g.nom)}</strong>
-        <div class="ct-ponct">${s ? `${jauge(s.ponctualite)}<strong>${pct(s.ponctualite, 0)}</strong> à l’heure` : `<span class="courbe-vide">ponctualité pas encore mesurée</span>`}</div>
-        <div class="cg-aff">${barres(aff)}<span>${icone("foule", 14)} ${v ? `${fmtNb(v.validations)} / jour` : "–"}</span></div>
-        <div class="cg-icones">
-          <span class="pict ${accClasse}" title="Accessibilité : ${echapper(acc || "non renseignée")}">${icone("fauteuil", 15)} ${echapper(acc ? acc.replace(/ en gare.*$/i, "") : "non renseignée")}</span>
-          ${pannes === null ? "" : `<span class="pict ${pannes ? "rouge" : "vert"}" title="Ascenseurs signalés en panne">${icone("ascenseur", 15)} ${pannes ? "panne" : "ok"}</span>`}
-        </div>
-      </div>
-    </a>`;
-  }).join("");
-  for (const a of toutes.querySelectorAll("a.carte-gare-l")) a.addEventListener("click", (e) => {
-    e.preventDefault(); gare.value = a.dataset.nom; afficher(); scrollTo({ top: 0, behavior: "smooth" });
-  });
+// Branches de la Ligne H, gares dans l'ordre (schéma simplifié)
+const BRANCHES = [
+  ["Paris → Ermont", ["Paris Gare du Nord", "Saint-Denis", "Épinay - Villetaneuse", "La Barre Ormesson", "Enghien-les-Bains", "Champ de Courses d'Enghien", "Ermont - Eaubonne"]],
+  ["Ermont → Pontoise", ["Ermont - Eaubonne", "Cernay", "Franconville - Le Plessis-Bouchard", "Montigny - Beauchamp", "Pierrelaye", "Saint-Ouen-l'Aumône Liesse", "Saint-Ouen-l'Aumône", "Pontoise"]],
+  ["Ermont → Persan (Taverny)", ["Ermont - Eaubonne", "Ermont Halte", "Gros Noyer Saint-Prix", "Saint-Leu-la-Forêt", "Vaucelles", "Taverny", "Bessancourt", "Frépillon", "Méry-sur-Oise", "Mériel", "Valmondois", "L'Isle-Adam - Parmain", "Champagne-sur-Oise", "Persan - Beaumont"]],
+  ["Épinay → Luzarches", ["Épinay - Villetaneuse", "Deuil - Montmagny", "Groslay", "Sarcelles - Saint-Brice", "Écouen - Ézanville", "Domont", "Bouffémont - Moisselles", "Montsoult - Maffliers", "Villaines", "Belloy - Saint-Martin", "Viarmes", "Seugy", "Luzarches"]],
+  ["Montsoult → Persan", ["Montsoult - Maffliers", "Presles - Courcelles", "Nointel - Mours", "Persan - Beaumont"]],
+  ["Pontoise → Creil", ["Pontoise", "Saint-Ouen-l'Aumône", "Épluches", "Pont Petit", "Chaponval", "Auvers-sur-Oise", "Valmondois", "L'Isle-Adam - Parmain", "Champagne-sur-Oise", "Persan - Beaumont", "Bruyères-sur-Oise", "Boran-sur-Oise", "Précy-sur-Oise", "Saint-Leu-d'Esserent", "Creil"]],
+];
+const ORDRE = new Map(); BRANCHES.forEach(([, l], b) => l.forEach((n, i) => { if (!ORDRE.has(n)) ORDRE.set(n, b * 100 + i); }));
+let vueGares = "schema", explorerPret = false;
+
+function infosGare(nom) {
+  const s = G.stats.find((x) => x.gare === nom), v = G.vals.find((x) => x.gare_nom === nom);
+  const acc = G.acc[nom] ?? "";
+  const pannes = G.traficDisponible ? G.pert.filter((p) => estAscenseur(p) && touche(p, nom)).length : 0;
+  const avis = G.pert.filter((p) => !estAscenseur(p) && touche(p, nom)).length;
+  const niveauAcc = /^accessible/i.test(acc) ? 2 : /partiel/i.test(acc) ? 1 : acc ? 0 : -1;
+  return { nom, s, v, acc, pannes, avis, niveauAcc, ponct: s?.ponctualite != null ? Number(s.ponctualite) : null, freq: v?.validations ?? null };
 }
-document.addEventListener("DOMContentLoaded", () => document.getElementById("tri-gares")?.addEventListener("input", () => tableau()));
+const SEUILS_FREQ = [20000, 8000, 3000, 1000];
+function couleurIndic(i, indic) {
+  if (indic === "ponct") return i.ponct == null ? ["#d5dae2", "non mesurée"] : i.ponct >= 98 ? ["#1d7a46", "98 % et plus"] : i.ponct >= 95 ? ["#58b27a", "95 à 98 %"] : i.ponct >= 90 ? ["#a8d38a", "90 à 95 %"] : i.ponct >= 80 ? ["#f3c26b", "80 à 90 %"] : ["#d9534f", "moins de 80 %"];
+  if (indic === "freq") return i.freq == null ? ["#d5dae2", "non publiée"] : i.freq >= SEUILS_FREQ[0] ? ["#1b2f6b", "plus de 20 000 / jour"] : i.freq >= SEUILS_FREQ[1] ? ["#2f5fb3", "8 000 à 20 000"] : i.freq >= SEUILS_FREQ[2] ? ["#5d8fd6", "3 000 à 8 000"] : i.freq >= SEUILS_FREQ[3] ? ["#9dbdea", "1 000 à 3 000"] : ["#d3e2f6", "moins de 1 000"];
+  return [["#d5dae2", "non renseignée"], ["#d9534f", "non accessible"], ["#f3c26b", "partiellement"], ["#1d7a46", "accessible"]][i.niveauAcc + 1];
+}
+const valeurIndic = (i, indic) => indic === "ponct" ? (i.ponct == null ? "–" : `${Math.round(i.ponct)} %`) : indic === "freq" ? (i.freq == null ? "–" : i.freq >= 1000 ? `${(i.freq / 1000).toFixed(1).replace(".", ",")} k` : String(i.freq)) : ["?", "non", "partiel", "oui"][i.niveauAcc + 1];
+
+function passeFiltres(i) {
+  const texte = nomNormalise(document.getElementById("f-texte").value);
+  const branche = document.getElementById("f-branche").value;
+  if (texte && !nomNormalise(i.nom).includes(texte)) return false;
+  if (branche !== "" && !BRANCHES[Number(branche)][1].includes(i.nom)) return false;
+  if (document.getElementById("f-acc").checked && i.niveauAcc < 2) return false;
+  if (document.getElementById("f-asc").checked && !i.pannes) return false;
+  if (document.getElementById("f-avis").checked && !i.avis) return false;
+  return true;
+}
+
+function preparerExplorateur() {
+  if (explorerPret) return;
+  explorerPret = true;
+  document.getElementById("f-branche").innerHTML = `<option value="">Toutes les branches</option>` + BRANCHES.map(([n], i) => `<option value="${i}">${echapper(n)}</option>`).join("");
+  document.querySelectorAll("#explorer [data-vue]").forEach((b) => b.addEventListener("click", () => {
+    vueGares = b.dataset.vue;
+    document.querySelectorAll("#explorer [data-vue]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    tableau();
+  }));
+  ["f-texte", "f-branche", "f-acc", "f-asc", "f-avis", "f-indic", "f-tri"].forEach((id) => document.getElementById(id).addEventListener("input", tableau));
+  if (lireEspace().prefs.accessibilite) document.getElementById("f-indic").value = "acc";
+}
+
+function choisirGare(nom) { gare.value = nom; afficher(); tableau(); scrollTo({ top: 0, behavior: "smooth" }); }
+
+function tableau() {
+  preparerExplorateur();
+  const indic = document.getElementById("f-indic").value, tri = document.getElementById("f-tri").value;
+  document.getElementById("l-tri").hidden = vueGares === "schema";
+  const toutes = G.gares.map((g) => infosGare(g.nom));
+  const legendes = new Map(); toutes.forEach((i) => { const [c, l] = couleurIndic(i, indic); legendes.set(l, c); });
+  const ordreLeg = { ponct: ["98 % et plus", "95 à 98 %", "90 à 95 %", "80 à 90 %", "moins de 80 %", "non mesurée"], freq: ["plus de 20 000 / jour", "8 000 à 20 000", "3 000 à 8 000", "1 000 à 3 000", "moins de 1 000", "non publiée"], acc: ["accessible", "partiellement", "non accessible", "non renseignée"] }[indic];
+  document.getElementById("legende-indic").innerHTML = ordreLeg.filter((l) => legendes.has(l)).map((l) => `<span><i style="background:${legendes.get(l)}"></i>${l}</span>`).join("");
+  const box = document.getElementById("vue-gares");
+  const nb = toutes.filter(passeFiltres).length;
+
+  if (vueGares === "schema") {
+    box.innerHTML = `<div class="schema-ligne">${BRANCHES.map(([titre, noms]) => `<div class="branche">
+      <h3>${echapper(titre)}</h3><ol>${noms.map((n) => { const i = infosGare(n), [c] = couleurIndic(i, indic), ok = passeFiltres(i);
+        return `<li class="${ok ? "" : "attenue"} ${n === gare.value ? "choisie" : ""}"><button type="button" data-gare="${echapper(n)}" title="${echapper(n)} : ${valeurIndic(i, indic)}">
+          <span class="sl-point" style="background:${c}"></span><span class="sl-nom">${echapper(n)}</span>
+          <span class="sl-val">${valeurIndic(i, indic)}${i.pannes ? `<i class="sl-alerte" title="Ascenseur en panne">${icone("ascenseur", 12)}</i>` : ""}${i.avis ? `<i class="sl-avis" title="Avis trafic">${icone("alerte", 12)}</i>` : ""}</span></button></li>`; }).join("")}</ol></div>`).join("")}</div>`;
+  } else {
+    const liste = toutes.filter(passeFiltres);
+    if (tri === "ligne") liste.sort((a, b) => (ORDRE.get(a.nom) ?? 9999) - (ORDRE.get(b.nom) ?? 9999));
+    if (tri === "nom") liste.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    if (tri === "ponct") liste.sort((a, b) => (a.ponct ?? 101) - (b.ponct ?? 101));
+    if (tri === "freq") liste.sort((a, b) => (b.freq ?? -1) - (a.freq ?? -1));
+    if (!liste.length) { box.innerHTML = `<div class="vide-illustre">${sticker("calme", 64)}<p>Aucune gare ne correspond à ces filtres.</p></div>`; return; }
+    const maxFreq = Math.max(...toutes.map((i) => i.freq ?? 0), 1);
+    if (vueGares === "tableau") {
+      box.innerHTML = `<div class="table-defile"><table class="table-gares"><thead><tr><th>Gare</th><th>Ponctualité</th><th>Fréquentation</th><th>Accessibilité</th><th>Ascenseurs</th><th>Avis</th></tr></thead><tbody>
+        ${liste.map((i) => `<tr data-gare="${echapper(i.nom)}" tabindex="0"><td><span class="tg-pastille" style="background:${couleurIndic(i, indic)[0]}"></span><strong>${echapper(i.nom)}</strong></td>
+          <td>${i.ponct == null ? "–" : `${jauge(i.ponct)} <b>${Math.round(i.ponct)} %</b>`}</td>
+          <td>${i.freq == null ? "–" : `<span class="tg-barre"><i style="width:${Math.max(3, (i.freq / maxFreq) * 100)}%"></i></span> ${Number(i.freq).toLocaleString("fr-FR")}`}</td>
+          <td><span class="pict ${["gris", "rouge", "orange", "vert"][i.niveauAcc + 1]}">${icone("fauteuil", 14)} ${valeurIndic(i, "acc")}</span></td>
+          <td>${i.pannes ? `<span class="pict rouge">${icone("ascenseur", 14)} ${i.pannes}</span>` : `<span class="pict vert">ok</span>`}</td>
+          <td>${i.avis ? `<span class="pict orange">${icone("alerte", 14)} ${i.avis}</span>` : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+    } else {
+      box.innerHTML = `<div class="cartes-gares">${liste.map((i) => { const [c] = couleurIndic(i, indic); return `<button type="button" class="cg-compacte" data-gare="${echapper(i.nom)}" style="--c:${c}">
+        <span class="cgc-val">${valeurIndic(i, indic)}</span>
+        <span class="cgc-corps"><strong>${echapper(i.nom)}</strong>
+          <span class="cgc-ligne">${i.ponct == null ? "" : `${jauge(i.ponct)}`}</span>
+          <span class="cgc-icones"><span class="pict ${["gris", "rouge", "orange", "vert"][i.niveauAcc + 1]}">${icone("fauteuil", 13)}</span>${i.pannes ? `<span class="pict rouge">${icone("ascenseur", 13)}</span>` : ""}${i.avis ? `<span class="pict orange">${icone("alerte", 13)}</span>` : ""}${i.freq != null ? `<span class="pict gris">${icone("foule", 13)} ${valeurIndic(i, "freq")}</span>` : ""}</span></span></button>`; }).join("")}</div>`;
+    }
+  }
+  box.querySelectorAll("[data-gare]").forEach((el) => {
+    el.addEventListener("click", () => choisirGare(el.dataset.gare));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter") choisirGare(el.dataset.gare); });
+  });
+  document.getElementById("titre-explorer").textContent = `Explorer les gares (${nb} sur ${toutes.length})`;
+}
 </script>
 </body>
 </html>

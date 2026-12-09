@@ -12,6 +12,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
   <script src="assets/trajet.js" defer></script>
 </head>
 <body>
@@ -28,28 +30,31 @@ const minutes = (s) => Math.round((s ?? 0) / 60);
 const enMinutes = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
 document.addEventListener("DOMContentLoaded", demarrer);
+let trajetBilanId = new URLSearchParams(location.search).get("t");
+const trajetBilan = () => { const e = lireEspace(); return e.trajets.find((x) => x.id === trajetBilanId) ?? trajetPrincipal(e); };
 async function demarrer() {
-  const t = lireTrajet();
+  const e = lireEspace(), t = trajetBilan();
   const reglage = document.getElementById("reglage");
   if (!t || !t.heure) {
-    reglage.innerHTML = `<div class="mt-entete"><span class="mt-ico">${icone("calendrier", 22)}</span><div><h2>Votre trajet habituel</h2>
-      <p>Indiquez votre trajet et l’heure à laquelle vous devez arriver pour calculer votre bilan.</p></div></div><div id="form-bilan"></div>`;
-    formulaireTrajet(document.getElementById("form-bilan"), await listeGares().catch(() => []), t, demarrer);
-    if (t && !t.heure) document.getElementById("form-bilan").insertAdjacentHTML("afterbegin", `<p class="erreur-form" role="alert">Ajoutez l’heure à laquelle vous devez arriver, puis enregistrez.</p>`);
+    reglage.innerHTML = `<div class="vide-illustre">${sticker("favori", 80)}<div><h2 style="margin:0 0 4px">${t ? "Il manque l’heure d’arrivée" : "Aucun trajet enregistré"}</h2>
+      <p>Le bilan se calcule sur un trajet favori avec l’heure à laquelle vous devez arriver.</p>
+      <a class="bouton" href="espace.html#trajets">${t ? "Ajouter l’heure dans Mon espace" : "Enregistrer mon trajet dans Mon espace"}</a></div></div>`;
     document.getElementById("contenu").innerHTML = "";
     return;
   }
+  trajetBilanId = t.id;
   reglage.innerHTML = `<div class="mt-entete"><span class="mt-ico">${icone("calendrier", 22)}</span>
-    <div><h2>${echapper(t.dep.nom)} ${icone("fleche", 16)} ${echapper(t.arr.nom)}</h2><p>Arrivée voulue avant <strong>${t.heure}</strong></p></div>
-    <div class="mt-actions"><select id="periode" class="bouton-lien"><option value="7">7 derniers jours</option><option value="14" selected>14 derniers jours</option><option value="30">30 derniers jours</option></select>
-      <label class="bouton-lien"><input type="checkbox" id="semaine" checked> Lundi – vendredi</label>
-      <a class="bouton-lien" href="index.html#mon-trajet">Modifier le trajet</a></div></div>`;
+    <div><h2>${echapper(t.nom || `${t.dep.nom} → ${t.arr.nom}`)}</h2><p>${echapper(t.dep.nom)} → ${echapper(t.arr.nom)} · arrivée voulue avant <strong>${t.heure}</strong></p></div>
+    <div class="mt-actions"><select id="periode" class="bouton-lien" aria-label="Période"><option value="7">7 derniers jours</option><option value="14" selected>14 derniers jours</option><option value="30">30 derniers jours</option></select>
+      <label class="bouton-lien"><input type="checkbox" id="semaine" checked> Lundi – vendredi</label></div></div>
+    ${e.trajets.length > 1 ? `<div class="mt-favoris" role="tablist" aria-label="Mes trajets favoris">${e.trajets.map((x) => `<button type="button" role="tab" aria-selected="${x.id === t.id}" data-favori="${x.id}">${x.principal ? "★ " : ""}${echapper(x.nom || `${x.dep.nom} → ${x.arr.nom}`)}</button>`).join("")}</div>` : ""}`;
+  reglage.querySelectorAll("[data-favori]").forEach((b) => b.addEventListener("click", () => { trajetBilanId = b.dataset.favori; history.replaceState(null, "", `?t=${trajetBilanId}`); demarrer(); }));
   periode.addEventListener("input", charger); semaine.addEventListener("input", charger);
   charger();
 }
 
 async function charger() {
-  const t = lireTrajet(), box = document.getElementById("contenu");
+  const t = trajetBilan(), box = document.getElementById("contenu");
   box.innerHTML = `<p class="vide">Calcul du bilan…</p>`;
   let jours;
   try { jours = await rpc("bilan_trajet", { p_depart: t.dep.id, p_arrivee: t.arr.id, p_heure: t.heure, p_jours: Number(periode.value) }); }
@@ -72,7 +77,9 @@ async function charger() {
   const supp = lignes.filter((l) => l.supprime).length;
   const libJour = (j) => new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 
+  const badges = [ok === lignes.length && lignes.length >= 5 ? sticker("semaine", 92) : "", supp === 0 ? sticker("heure", 84, "aucune suppression") : "", total / 60 >= 30 ? sticker("retard", 84, "plus de 30 minutes perdues") : ""].join("");
   box.innerHTML = `
+    ${badges ? `<div class="bilan-badges" aria-label="Badges de la période">${badges}</div>` : ""}
     <div class="grille bilan-kpis">
       <div class="kpi grand"><div class="val">${minutes(total)} min</div><div class="lib">perdues au total sur ${lignes.length} jour${lignes.length > 1 ? "s" : ""}</div></div>
       <div class="kpi"><div class="val" style="color:${ok === lignes.length ? "var(--r-ok)" : "inherit"}">${ok} / ${lignes.length}</div><div class="lib">jours arrivé avant ${t.heure}</div></div>

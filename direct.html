@@ -13,6 +13,8 @@
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
   <script src="assets/carte.js" defer></script>
 </head>
 <body>
@@ -103,8 +105,8 @@ async function charger() {
     const tri = (a, b) => Date.parse(a.prochain.heure_prevue) - Date.parse(b.prochain.heure_prevue);
     const versParis = enCirculation.filter((t) => /Paris/.test(t.destination ?? "")).sort(tri);
     const autres = enCirculation.filter((t) => !/Paris/.test(t.destination ?? "")).sort(tri);
-    document.getElementById("retour").innerHTML = versParis.map(carte).join("") || `<p class="vide">Aucun train en circulation dans ce sens.</p>`;
-    document.getElementById("aller").innerHTML = autres.map(carte).join("") || `<p class="vide">Aucun train en circulation dans ce sens.</p>`;
+    document.getElementById("retour").innerHTML = versParis.map(carte).join("") || `<div class="vide-illustre">${sticker("calme", 60)}<p>Aucun train en circulation dans ce sens.</p></div>`;
+    document.getElementById("aller").innerHTML = autres.map(carte).join("") || `<div class="vide-illustre">${sticker("calme", 60)}<p>Aucun train en circulation dans ce sens.</p></div>`;
 
     const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
     const j = (await api(`stats_jours?jour=eq.${auj}`))[0];

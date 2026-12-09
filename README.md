@@ -44,6 +44,13 @@ Projet personnel de Julie Potier (BUT QLIO), réalisé à partir de données pub
 - **Plan B** (`planb.html`) : état de la ligne, bus de remplacement repérés dans les avis, gares d'autres lignes (RER, Transilien, métro, tram) à moins de 4 km (`gares_contexte`), avec temps de marche et lignes qui rejoignent aussi la destination.
 - **Mon bilan** (`bilan.html`, `bilan_trajet()`) : minutes perdues jour par jour sur le trajet habituel (retard du dernier train prévu pour arriver à l'heure, ou attente du train suivant s'il est supprimé), image à partager dessinée dans le navigateur.
 
+## Espace personnel et historique
+
+- **Mon espace** (`espace.html`, `assets/espace.js`) : prénom, jusqu'à 10 trajets favoris (jours, plage horaire d'alerte), trains suivis, préférences, code de transfert entre appareils. Stockage local (`localStorage`, clé `ph_espace`), sans compte. Les alertes sont synchronisées par appareil via `synchroniser_alertes()` (tables `alertes_trajets`, `alertes_trains`) et envoyées par la fonction `envoi-alertes` (retard ≥ seuil, suppression, nouvel incident).
+- **Remonter le temps** (`historique.html`, `calendrier()`) : un trajet, un train ou une gare à une date et une heure passées (heures prévues et réelles), et calendrier mensuel de la ponctualité.
+- **Explorer les gares** : schéma par branche, tableau ou cartes ; filtres (branche, accessibilité, ascenseur en panne, avis) ; coloration par ponctualité, fréquentation ou accessibilité.
+- **Autocollants** (`assets/stickers.js`) : dessins originaux du projet (aucun élément de marque SNCF ou IDFM).
+
 ## Comment lire les chiffres
 
 - En direct, la page affiche les derniers horaires transmis par PRIM et leur heure de mise à jour. Le flux peut fournir des estimations.

@@ -92,8 +92,7 @@ async function dashboardChaleur() {
   }
 }
 
-Promise.allSettled([dashboardOfficiel(), dashboardArrivees(), dashboardTrafic(), dashboardChaleur()]);
-setInterval(() => {
-  dashboardArrivees();
-  dashboardTrafic();
-}, 300000);
+Promise.allSettled([dashboardOfficiel(), dashboardArrivees(), dashboardChaleur()]);
+// Raccourcis illustrés
+document.querySelectorAll(".r-ico[data-ico]").forEach((e) => { e.innerHTML = icone(e.dataset.ico, 22); });
+setInterval(() => dashboardArrivees(), 300000);

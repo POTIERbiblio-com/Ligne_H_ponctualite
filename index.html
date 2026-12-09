@@ -14,6 +14,8 @@
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
   <script src="assets/carte.js" defer></script>
   <script src="assets/trajet.js" defer></script>
   <script src="assets/accueil.js" defer></script>
@@ -43,6 +45,7 @@
         <label>Le <input id="rapide-jour" name="jour" type="date" required></label>
         <label>J’arrive avant <span class="facultatif">(facultatif)</span><input id="rapide-heure" name="avant" type="time"></label>
         <button class="action-voyage" type="submit">Comparer mes trains <span aria-hidden="true">→</span></button>
+        <button class="bouton-favori" type="button" id="rapide-favori" title="Enregistrer ce trajet dans Mon espace">☆ Enregistrer ce trajet</button>
       </div>
       <p class="petit" id="rapide-etat">Vous ne précisez pas d’heure ? Le guide compare les créneaux de la journée.</p>
       <a class="bouton" id="rapide-secours" href="itineraire.html">Ouvrir le guide de trajet</a>
@@ -51,14 +54,11 @@
 
   <section class="mon-trajet" id="mon-trajet" aria-label="Mon trajet habituel"></section>
 
-  <section class="voyage-trafic" id="trafic-accueil" aria-labelledby="titre-trafic">
-    <span class="signal-trafic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v8m0 4h.01"/><circle cx="12" cy="12" r="10"/></svg></span>
-    <div><h2 id="titre-trafic">Trafic en direct</h2><p id="voyage-avis" aria-live="polite">Consultez les prochains trains et les avis sur la ligne.</p></div>
-    <a class="bouton ligne" href="direct.html">Voir les départs et avis <span aria-hidden="true">↗</span></a>
-  </section>
 
-  <section class="bloc-carte" aria-labelledby="titre-carte">
-    <div class="entete-carte"><h2 id="titre-carte">La ligne H en ce moment</h2><div class="resume-direct" id="resume-accueil"><span><i class="pastille-vivante"></i>Chargement des trains…</span></div></div>
+  <section class="bloc-carte trafic-carte" id="trafic-accueil" aria-labelledby="titre-carte">
+    <div class="entete-carte"><div><h2 id="titre-carte">La ligne H en ce moment</h2><p class="avis-ligne" id="voyage-avis" aria-live="polite">Chargement de l’info trafic…</p></div>
+      <div class="resume-direct" id="resume-accueil"><span><i class="pastille-vivante"></i>Chargement des trains…</span></div>
+      <a class="bouton-lien" href="direct.html">Départs et avis ↗</a></div>
     <div id="carte-accueil" class="carte-ligne compacte" role="region" aria-label="Carte de la ligne H avec les trains en circulation"></div>
     <div class="pied-carte">Tracé réel des voies et position estimée de chaque train entre deux gares, d’après les horaires transmis par PRIM. Touchez un train ou une gare pour le détail. <a href="direct.html">Tous les départs en direct</a></div>
   </section>

@@ -16,6 +16,17 @@ listeGares().then((gares) => {
   }
   document.getElementById("depart-champs").hidden = false;
   document.getElementById("rapide-secours").hidden = true;
+  const principal = typeof trajetPrincipal === "function" ? trajetPrincipal() : null;
+  if (principal) { depRapide.value = principal.dep.nom; arrRapide.value = principal.arr.nom; if (principal.heure) document.getElementById("rapide-heure").value = principal.heure; }
+  document.getElementById("rapide-favori")?.addEventListener("click", () => {
+    const dep = gares.find((g) => g.nom === depRapide.value), arr = gares.find((g) => g.nom === arrRapide.value);
+    if (!dep || !arr || dep.id === arr.id) { toast("Choisissez deux gares différentes.", "erreur"); return; }
+    try {
+      ajouterTrajetFavori({ id: dep.id, nom: dep.nom }, { id: arr.id, nom: arr.nom }, document.getElementById("rapide-heure").value);
+      toast("Trajet enregistré dans Mon espace");
+      afficherMonTrajet("mon-trajet");
+    } catch (err) { toast(err.message, "erreur"); }
+  });
 }).catch(() => {
   etatRapide.textContent = "Le choix rapide des gares est indisponible. Vous pouvez ouvrir le guide.";
 });

@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="assets/visuels.css">
   <script src="assets/app.js" defer></script>
   <script src="assets/icones.js" defer></script>
+  <script src="assets/stickers.js" defer></script>
+  <script src="assets/espace.js" defer></script>
 </head>
 <body>
 <main>
@@ -41,17 +43,13 @@
     <p class="petit">Nombre de passages en retard de 5 min ou plus ou supprimés, par gare, avec le cumul en %. La règle des 80/20 permet de repérer les quelques gares qui concentrent l'essentiel des problèmes.</p>
   </section>
 
-  <h2>4. Ponctualité selon l'heure de la journée</h2>
-  <section class="carte"><div class="graphe"><canvas id="gh"></canvas></div>
-    <p class="petit">Part des passages à moins de 5 min selon l'heure prévue du passage. Les heures de pointe sont-elles plus fragiles ?</p></section>
-
-  <h2>5. Effet de la météo</h2>
+  <h2>4. Effet de la météo</h2>
   <section class="carte">
     <div class="table-defile"><table><thead><tr><th>Pluie dans l'heure</th><th>Passages</th><th>Ponctualité</th><th>Retard moyen</th></tr></thead><tbody id="meteo"></tbody></table></div>
-    <p class="petit">Météo horaire à Ermont - Eaubonne (Open-Meteo), croisée avec chaque passage. L'écart ne devient significatif qu'après plusieurs épisodes de pluie.</p>
+    <p class="petit">La ponctualité heure par heure est sur la page <a href="indicateurs.html">Indicateurs</a> (carte de chaleur). Météo horaire à Ermont - Eaubonne (Open-Meteo), croisée avec chaque passage. L'écart ne devient significatif qu'après plusieurs épisodes de pluie.</p>
   </section>
 
-  <h2>6. Ponctualité officielle et mesures Ponctu'H</h2>
+  <h2>5. Ponctualité officielle et mesures Ponctu'H</h2>
   <section class="carte">
     <div class="graphe"><canvas id="gof"></canvas></div>
     <div id="lecture-of"></div>
@@ -121,16 +119,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     ] },
     options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true }, y2: { position: "right", min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + " %" } } } },
   });
-
-  // 4. Par heure
-  const heures = [...Array(24).keys()].filter((h) => tranches.some((t) => t.heure === h));
-  const serieH = (tj) => heures.map((h) => { const t = tranches.filter((x) => x.heure === h && (tj === "semaine" ? x.type_jour === "semaine" : x.type_jour !== "semaine"));
-    const n = t.reduce((a, x) => a + x.nb, 0); return n ? t.reduce((a, x) => a + x.ponctualite * x.nb, 0) / n : null; });
-  new Chart(gh, { type: "bar",
-    data: { labels: heures.map((h) => h + " h"), datasets: [
-      { label: "Lundi – vendredi", data: serieH("semaine"), backgroundColor: C.bleu },
-      { label: "Week-end", data: serieH("we"), backgroundColor: C.gris } ] },
-    options: { maintainAspectRatio: false, scales: { y: { min: 50, max: 100, ticks: { callback: (v) => v + " %" } } } } });
 
   // 5. Météo
   const ordre = ["sec", "pluie faible", "pluie forte", "inconnu"];
